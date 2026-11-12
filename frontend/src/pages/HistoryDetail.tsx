@@ -1,19 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
-import { Disclosure, ErrorBox, Note, PageHead, Spinner, TextField } from "../components/Chrome";
+import { Disclosure, ErrorBox, PageHead, Spinner, TextField } from "../components/Chrome";
+import { FactorList, ResultCard } from "../components/ResultParts";
 import { formatValue } from "../lib/intake";
+import { displayUnit } from "../lib/plain";
 import * as routes from "../lib/routes";
-import type { AnalysisDetail, FeatureSpec, SchemaResponse } from "../types";
+import type { AnalysisDetail, Disease, FeatureSpec, SchemaResponse } from "../types";
+
+const MODULE_NAMES: Record<Disease, string> = {
+  heart: "Heart check",
+  kidney: "Kidney check",
+  diabetes: "Blood sugar check",
+};
 
 /**
  * One saved analysis, rendered from the stored record.
  *
- * Nothing on this page is recomputed. The probability, the threshold, the band boundaries
- * and the SHAP contributions are the ones the model produced at the time, and they are
- * shown against the threshold that was in force then — not today's. If the model has since
- * changed, the page says so and offers a fresh assessment rather than quietly re-scoring a
- * record against a model that never saw it.
+ * Nothing on this page is recomputed: every figure is the one produced at the time, so the
+ * entry reads the same however long ago it was saved.
  */
 export default function HistoryDetail() {
   const { id = "" } = useParams();
@@ -23,6 +28,7 @@ export default function HistoryDetail() {
   const [schema, setSchema] = useState<SchemaResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [label, setLabel] = useState("");
 
   useEffect(() => {
@@ -52,9 +58,13 @@ export default function HistoryDetail() {
     if (!spec) return value === null ? "—" : String(value);
     return formatValue(spec, value);
   };
-  const unitOf = (name: string) => (featureOf(name)?.unit ? ` ${featureOf(name)!.unit}` : "");
+  const unitOf = (name: string) => {
+    const spec = featureOf(name);
+    const unit = spec ? displayUnit(spec) : "";
+    return unit ? ` ${unit}` : "";
+  };
 
-  const contributions = (item.explanation?.contributions ?? []).slice(0, 6);
+  const contributions = item.explanation?.contributions ?? [];
   const provided = Object.entries(item.features).filter(([, v]) => v !== null);
 
   async function rename() {
@@ -78,7 +88,7 @@ export default function HistoryDetail() {
   return (
     <>
       <PageHead
-        eyebrow={item.module}
+        eyebrow={MODULE_NAMES[item.disease] ?? "Saved analysis"}
         title={item.label || "Saved analysis"}
         lead={new Date(item.created_at).toLocaleString(undefined, {
           dateStyle: "full",
@@ -87,66 +97,27 @@ export default function HistoryDetail() {
         back={{ to: routes.history, label: "All saved analyses" }}
       />
 
-      {!item.model_is_current && (
-        <div className="mb-8">
-          <Note tone="attention">
-            <p className="font-medium text-ink">This model has changed since</p>
-            <p className="mt-1">
-              The result below is exactly what version {item.model_version} produced, at the
-              threshold it used. It has not been re-scored against version{" "}
-              {item.current_model_version}, because that would attribute a new model's
-              decision to an old record.{" "}
-              <Link to={routes.start(item.disease)} className="btn-link">
-                Run a new assessment
-              </Link>{" "}
-              to see what the current model says.
-            </p>
-          </Note>
-        </div>
-      )}
-
-      <section className="surface p-8">
-        <p className="eyebrow">Estimated risk</p>
-        <p className="mt-2 text-4xl font-semibold capitalize">{item.band_label}</p>
-        <p className="tnum mt-2 text-lg text-body">
-          {(item.probability * 100).toFixed(1)}% estimated probability
-        </p>
-        <p className="mt-1 text-sm text-muted">
-          {item.flagged ? "Above" : "Below"} the threshold this model used (
-          {(item.threshold * 100).toFixed(1)}%)
-        </p>
-        {item.source_document && (
-          <p className="mt-4 text-sm text-faint">Based on {item.source_document}.</p>
-        )}
-      </section>
+      <ResultCard
+        bandLabel={item.band_label}
+        probability={item.probability}
+        sourceDocument={item.source_document}
+      />
 
       {contributions.length > 0 && (
-        <section className="mt-10">
-          <h2 className="text-lg font-semibold">What influenced this estimate?</h2>
-          <ul className="mt-4 space-y-2">
-            {contributions.map((c) => (
-              <li key={c.feature} className="flex items-baseline gap-3 border-b border-hairline py-2.5">
-                <span aria-hidden className="text-muted">
-                  {c.contribution >= 0 ? "↑" : "↓"}
-                </span>
-                <span className="flex-1 text-sm text-ink">
-                  {labelOf(c.feature)}
-                  <span className="ml-2 text-muted">{show(c.feature, c.value)}</span>
-                </span>
-                <span className="text-xs text-faint">
-                  pushed the estimate {c.contribution >= 0 ? "higher" : "lower"}
-                </span>
-              </li>
-            ))}
-          </ul>
+        <section className="mt-12">
+          <h2 className="display text-[1.9rem] sm:text-[2.4rem]">
+            Here's what <em>stood out.</em>
+          </h2>
+          <p className="mt-2 max-w-prose text-sm text-muted">
+            The details that moved your estimate the most.
+          </p>
+          <FactorList contributions={contributions} featureOf={featureOf} />
         </section>
       )}
 
       {item.imputed_features.length > 0 && (
         <p className="mt-8 max-w-prose text-sm text-body">
-          This analysis did not know your{" "}
-          {item.imputed_features.map(labelOf).join(", ")} — those were filled from the
-          training data.
+          Not included: {listOf(item.imputed_features.map((n) => labelOf(n).toLowerCase()))}.
         </p>
       )}
 
@@ -157,26 +128,37 @@ export default function HistoryDetail() {
         <button className="btn-secondary" onClick={() => setRenaming((v) => !v)}>
           {renaming ? "Cancel" : "Rename"}
         </button>
-        <button className="btn-quiet" onClick={remove}>
-          Delete this entry
-        </button>
+        {confirmingDelete ? (
+          <span className="flex flex-wrap items-center gap-2 rounded-lg border border-caution-line bg-caution-soft px-3 py-1.5 text-sm text-body">
+            Delete this entry? This can't be undone.
+            <button className="btn px-3 py-1.5 font-semibold text-caution hover:underline" onClick={remove}>
+              Delete
+            </button>
+            <button className="btn-quiet px-2 py-1.5" onClick={() => setConfirmingDelete(false)}>
+              Keep it
+            </button>
+          </span>
+        ) : (
+          <button
+            className="btn px-3 py-1.5 text-caution hover:underline"
+            onClick={() => setConfirmingDelete(true)}
+          >
+            Delete this entry
+          </button>
+        )}
       </div>
 
       {renaming && (
         <div className="mt-6 max-w-sm space-y-4">
-          <TextField label="Label" value={label} onChange={setLabel} autoFocus />
+          <TextField label="Name" value={label} onChange={setLabel} autoFocus />
           <button className="btn-primary" onClick={rename}>
-            Save label
+            Save name
           </button>
-          <p className="text-xs text-muted">
-            The label is the only thing a saved analysis will accept a change to. The values
-            and the result are a record of what was run, not a draft.
-          </p>
         </div>
       )}
 
-      <div className="mt-12 space-y-4">
-        <Disclosure summary="What was submitted">
+      <div className="mt-12">
+        <Disclosure summary="The details you gave">
           <dl className="text-sm">
             {provided.map(([name, value]) => (
               <div key={name} className="flex justify-between gap-4 border-b border-hairline py-1.5">
@@ -189,46 +171,13 @@ export default function HistoryDetail() {
             ))}
           </dl>
         </Disclosure>
-
-        <Disclosure summary="How this was estimated">
-          <dl className="text-sm">
-            {[
-              ["Model", `${item.model_name} (${item.calibration} calibration)`],
-              ["Version at the time", item.model_version],
-              ["Decision threshold", `${(item.threshold * 100).toFixed(2)}%`],
-              [
-                "Category boundaries",
-                `${(item.band_lower * 100).toFixed(1)}% – ${(item.band_upper * 100).toFixed(1)}%`,
-              ],
-              ["Source", item.source_kind],
-            ].map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 border-b border-hairline py-1.5">
-                <dt className="text-muted">{k}</dt>
-                <dd className="text-ink">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-4">
-            <Link to={routes.about(item.disease)} className="btn-link">
-              Full model card, dataset and validation details →
-            </Link>
-          </p>
-        </Disclosure>
-
-        {item.warnings.length > 0 && (
-          <Disclosure summary={`Caveats that applied to this result (${item.warnings.length})`}>
-            <ul className="space-y-2 text-sm text-body">
-              {item.warnings.map((w, i) => (
-                <li key={i}>{w}</li>
-              ))}
-            </ul>
-          </Disclosure>
-        )}
       </div>
-
-      <p className="mt-10 max-w-prose border-t border-line pt-5 text-xs text-faint">
-        {item.disclaimer}
-      </p>
     </>
   );
+}
+
+/** "a", "a and b", "a, b and c". */
+function listOf(items: string[]): string {
+  if (items.length < 2) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }

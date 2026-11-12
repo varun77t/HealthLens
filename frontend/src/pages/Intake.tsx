@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
-import { ErrorBox, Note, PageHead, Spinner } from "../components/Chrome";
+import { ErrorBox, PageHead, Spinner } from "../components/Chrome";
 import { FieldInput } from "../components/FieldInput";
 import { byGroup, emptyIntake, hasValue } from "../lib/intake";
+import { OPTIONAL_GROUPS } from "../lib/plain";
 import { useSession } from "../state";
 import type { Disease, FeatureSpec, FieldState, SchemaResponse } from "../types";
 
@@ -51,11 +52,27 @@ export default function Intake() {
   const update = (name: string, next: FieldState) =>
     session.setValues({ ...values, [name]: next });
 
+  // Hospital heart tests: one decision for the lot, rather than one per field.
+  const optionalFields = schema.features.filter((f) => OPTIONAL_GROUPS.has(f.group));
+  const firstOptional = schema.groups.find(
+    (g) => OPTIONAL_GROUPS.has(g.id) && (groups.get(g.id) ?? []).length > 0,
+  )?.id;
+  const skipOptional = () => {
+    const next = { ...values };
+    for (const f of optionalFields) {
+      if (!next[f.name] || !hasValue(next[f.name])) next[f.name] = { value: null, status: "unavailable" };
+    }
+    session.setValues(next);
+  };
+  const optionalSkipped =
+    optionalFields.length > 0 &&
+    optionalFields.every((f) => values[f.name]?.status === "unavailable" || hasValue(values[f.name]));
+
   return (
     <div>
       <PageHead
         title="Enter your information"
-        lead="Fill in what you have. Anything you leave out will be noted in the analysis rather than guessed."
+        lead="Fill in what you have. It's fine to skip anything you don't know."
         back={{ to: `/app/${disease}`, label: "Back" }}
       />
 
@@ -66,7 +83,27 @@ export default function Intake() {
           const done = fields.filter((f) => values[f.name] && hasValue(values[f.name])).length;
           const isOpen = open === g.id;
           return (
-            <section key={g.id} className="surface overflow-hidden">
+            <div key={g.id}>
+            {g.id === firstOptional && (
+              <div className="mb-3 mt-10 flex flex-col gap-3 border-t border-line pt-8 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-ink">
+                    Hospital heart tests <span className="font-normal text-muted">(optional)</span>
+                  </h2>
+                  <p className="mt-1 max-w-prose text-sm text-muted">
+                    Only if you've had these. Most people haven't, and that's fine.
+                  </p>
+                </div>
+                {optionalSkipped ? (
+                  <span className="text-sm font-medium text-steady">Skipped</span>
+                ) : (
+                  <button className="btn-secondary shrink-0 py-2 text-sm" onClick={skipOptional}>
+                    I haven't had these tests
+                  </button>
+                )}
+              </div>
+            )}
+            <section className="surface overflow-hidden">
               <button
                 className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left hover:bg-hairline"
                 onClick={() => setOpen(isOpen ? null : g.id)}
@@ -100,6 +137,7 @@ export default function Intake() {
                 </div>
               )}
             </section>
+            </div>
           );
         })}
       </div>
@@ -117,9 +155,6 @@ export default function Intake() {
         )}
       </div>
 
-      <div className="mt-10">
-        <Note>{schema.range_note}</Note>
-      </div>
     </div>
   );
 }

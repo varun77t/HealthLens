@@ -10,8 +10,8 @@ _Last updated: 2026-09-04 (Phase 11 — accounts and saved history)_
 Research/education platform. **Not** a clinical diagnostic tool. Three independent
 disease pipelines (heart, kidney, diabetes), a FastAPI backend serving them, and a React
 frontend over that. Authentication is mandatory: nothing but the landing and account
-screens is reachable without a session. Image/OCR extraction and the CNN/Grad-CAM module
-remain deferred.
+screens is reachable without a session. Reports can be uploaded as a PDF, a scanned PDF or
+a photo (OCR). The CNN/Grad-CAM module remains deferred.
 
 Plan file: `C:\Users\Admin\.claude\plans\you-are-working-on-zippy-hammock.md`
 
@@ -35,7 +35,8 @@ Plan file: `C:\Users\Admin\.claude\plans\you-are-working-on-zippy-hammock.md`
 | 11c | Landing → sign in → `/app`; every route re-parented behind one gate | ✅ complete (`b3cd96e`) |
 | 11d | Saved analyses and history, pinned to the model that produced them | ✅ complete (`82eb39e`) |
 | 11e | Hardening, `docs/AUTH.md`, README/API/FRONTEND updates | ✅ complete |
-| — | Paste report text; image/OCR extraction | ⬜ |
+| 12 | Photo and scanned-report upload (OCR, every value marked for checking) | ✅ complete |
+| — | Paste report text | ⬜ |
 | — | CNN/Grad-CAM imaging module | deferred |
 
 **All three models trained (heart, kidney, diabetes). Every metric in this repo comes from an actual run — none are fabricated.**
@@ -908,8 +909,8 @@ in years cannot land in it.
 ## Next step — remaining work
 
 * **Paste report text** — the same extractor minus the PDF step.
-* **Image/OCR extraction** — needs Tesseract, and the PHI questions answered if any cloud
-  service is involved.
+* ~~Image/OCR extraction~~ — done in Phase 12, with RapidOCR running locally (no cloud
+  service, so no PHI leaves the server). See `docs/API.md` → `POST /extract/{disease}`.
 * **CNN/Grad-CAM imaging module** — still deferred, "Coming Soon" until a real model exists.
 
 ## Next step — deferred work

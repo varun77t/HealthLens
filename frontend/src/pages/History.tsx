@@ -1,78 +1,173 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { ErrorBox, Note, PageHead, Spinner } from "../components/Chrome";
+import { ErrorBox, Spinner } from "../components/Chrome";
+import { asBand, BAND_TONE, formatRisk } from "../lib/plain";
 import * as routes from "../lib/routes";
 import type { AnalysisPage, AnalysisSummary, Disease } from "../types";
 
+/**
+ * Saved checks.
+ *
+ * Built like the dashboard rather than like a settings list: a large serif headline, then
+ * full-width rows with the check's name in the serif and its level in its own colour, so a
+ * saved result reads at a glance instead of as two lines of small print in a box.
+ *
+ * With nothing saved there are no filters (there is nothing to filter); the empty state
+ * says how saving works and offers the three checks directly, so the page is a way
+ * forward rather than a dead end.
+ */
+
 const PAGE = 10;
 
+const DISEASES: Disease[] = ["heart", "kidney", "diabetes"];
+
 const MODULE_NAMES: Record<Disease, string> = {
-  heart: "Heart Health",
-  kidney: "Kidney Health",
-  diabetes: "Diabetes",
+  heart: "Heart check",
+  kidney: "Kidney check",
+  diabetes: "Blood sugar check",
+};
+
+const CHECK_LINKS: Record<Disease, string> = {
+  heart: "Check your heart",
+  kidney: "Check your kidneys",
+  diabetes: "Check your blood sugar",
 };
 
 function when(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+function Arrow() {
+  return (
+    <span
+      aria-hidden
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-ink text-ink
+                 transition-transform duration-200 group-hover:translate-x-1 sm:h-10 sm:w-10"
+    >
+      →
+    </span>
+  );
+}
+
 /**
- * A saved entry, shown with the threshold that defined its category.
- *
- * The percentage never appears without it. "14.5%" against diabetes's 13.9% threshold means
- * the model flagged the case; read against an assumed 50% it means the opposite, and a
- * history list is exactly where someone skims numbers out of context.
+ * One saved check. On a phone it stacks (name and date, then level, then Remove); from
+ * `sm` up it is one row.
  */
-function Row({ item, onDelete }: { item: AnalysisSummary; onDelete: (id: string) => void }) {
+function Row({
+  item,
+  index,
+  onDelete,
+}: {
+  item: AnalysisSummary;
+  index: number;
+  onDelete: (id: string) => void;
+}) {
   const [confirming, setConfirming] = useState(false);
+  const band = asBand(item.band_label);
+  const tone = BAND_TONE[band];
+  const name = item.label || MODULE_NAMES[item.disease];
 
   return (
-    <li className="surface flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
-      <div className="min-w-0 flex-1">
-        <Link to={routes.historyItem(item.id)} className="block">
-          <p className="text-sm font-medium text-ink">
-            {item.label || MODULE_NAMES[item.disease]}
-            {item.label && (
-              <span className="ml-2 font-normal text-muted">{MODULE_NAMES[item.disease]}</span>
+    <li
+      className="rise grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 border-b border-line py-6
+                 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:gap-x-6 sm:py-7"
+      style={{ animationDelay: `${80 + index * 50}ms` }}
+    >
+      <Link to={routes.historyItem(item.id)} className="group col-span-2 flex min-w-0 items-center gap-4 sm:col-span-1">
+        <span className="min-w-0 flex-1">
+          <span className="display block text-[1.6rem] leading-tight text-ink group-hover:underline group-hover:decoration-line group-hover:underline-offset-4 sm:text-[2rem]">
+            {name}
+          </span>
+          <span className="mt-1.5 block break-words text-sm text-muted">
+            {item.label && item.label !== MODULE_NAMES[item.disease] && (
+              <>{MODULE_NAMES[item.disease]} · </>
             )}
-          </p>
-          <p className="mt-1 text-xs text-faint">
             {when(item.created_at)}
             {item.source_document && ` · ${item.source_document}`}
-          </p>
-        </Link>
-      </div>
-
-      <div className="text-right">
-        <p className="text-sm font-semibold capitalize text-ink">{item.band_label}</p>
-        <p className="tnum text-xs text-muted">
-          {(item.probability * 100).toFixed(1)}% · threshold {(item.threshold * 100).toFixed(1)}%
-        </p>
-      </div>
-
-      <div className="flex items-center gap-2">
-        {!item.model_is_current && (
-          <span className="pill bg-attention-soft text-body" title="This model has changed since">
-            Earlier model
           </span>
-        )}
+        </span>
+      </Link>
+
+      <p className="flex items-baseline gap-2.5 sm:justify-self-start">
+        <span aria-hidden className={`h-2.5 w-2.5 shrink-0 self-center rounded-full ${tone.dot}`} />
+        <span className={`display text-[1.45rem] capitalize leading-none sm:text-[1.65rem] ${tone.text}`}>
+          {item.band_label}
+        </span>
+        <span className="tnum text-sm text-muted">{formatRisk(item.probability)}</span>
+      </p>
+
+      <div className="flex items-center justify-end gap-2">
         {confirming ? (
           <>
-            <button className="btn-quiet text-xs" onClick={() => onDelete(item.id)}>
+            <span className="text-sm text-body">Delete this?</span>
+            <button
+              className="btn px-2.5 py-1.5 text-sm font-semibold text-caution hover:underline"
+              onClick={() => onDelete(item.id)}
+            >
               Delete
             </button>
-            <button className="btn-quiet text-xs" onClick={() => setConfirming(false)}>
-              Cancel
+            <button className="btn-quiet text-sm" onClick={() => setConfirming(false)}>
+              Keep it
             </button>
           </>
         ) : (
-          <button className="btn-quiet text-xs" onClick={() => setConfirming(true)}>
-            Remove
-          </button>
+          <>
+            <button
+              className="btn px-2.5 py-1.5 text-sm text-muted hover:text-caution"
+              onClick={() => setConfirming(true)}
+            >
+              Remove
+            </button>
+            <Link to={routes.historyItem(item.id)} className="group" aria-label={`Open ${name}`}>
+              <Arrow />
+            </Link>
+          </>
         )}
       </div>
     </li>
+  );
+}
+
+/** Nothing saved at all: how saving works, and the three checks to start from. */
+function EmptyAll() {
+  return (
+    <section className="surface rise mt-2 overflow-hidden p-7 sm:p-10" style={{ animationDelay: "80ms" }}>
+      <h2 className="display text-[2rem] text-ink sm:text-[2.6rem]">Nothing saved yet.</h2>
+      <p className="mt-3 max-w-[34rem] text-base leading-relaxed text-body">
+        After a check, choose <span className="font-semibold text-ink">Save to my history</span> on
+        the result screen. Saved checks collect here, newest first, so you can look back and
+        see how things change.
+      </p>
+
+      <ul className="mt-8 border-t border-line">
+        {DISEASES.map((d) => (
+          <li key={d} className="[&:last-child>a]:border-b-0 [&:last-child>a]:pb-0">
+            <Link
+              to={routes.start(d)}
+              className="group flex items-center justify-between gap-4 border-b border-line py-5"
+            >
+              <span className="display text-[1.5rem] text-ink sm:text-[1.8rem]">{CHECK_LINKS[d]}</span>
+              <Arrow />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** A filter is on and it matches nothing. */
+function EmptyFiltered({ disease }: { disease: Disease }) {
+  return (
+    <div className="rise border-y border-line py-10">
+      <p className="display text-[1.7rem] text-ink sm:text-[2rem]">
+        No {MODULE_NAMES[disease].toLowerCase()}s saved yet.
+      </p>
+      <Link to={routes.start(disease)} className="btn-link mt-4 text-base">
+        {CHECK_LINKS[disease]} →
+      </Link>
+    </div>
   );
 }
 
@@ -81,12 +176,18 @@ export default function History() {
   const [offset, setOffset] = useState(0);
   const [filter, setFilter] = useState<Disease | "">("");
   const [error, setError] = useState<string | null>(null);
+  // Whether anything is saved at all, independent of the filter: the filters only make
+  // sense once there is something to filter.
+  const [anySaved, setAnySaved] = useState<boolean | null>(null);
 
   const load = useCallback(() => {
     setError(null);
     api.analyses
       .list({ limit: PAGE, offset, disease: filter || undefined })
-      .then(setPage)
+      .then((p) => {
+        setPage(p);
+        if (!filter) setAnySaved(p.total > 0);
+      })
       .catch((e) => setError(e.message));
   }, [offset, filter]);
 
@@ -105,68 +206,78 @@ export default function History() {
   if (!page) return <Spinner label="Loading your history…" />;
 
   const lastPage = offset + PAGE >= page.total;
+  const showFilters = anySaved !== false;
 
   return (
-    <>
-      <PageHead
-        eyebrow="History"
-        title="Your saved analyses"
-        lead="Only what you chose to save. Assessments you ran without saving were never recorded."
-        back={{ to: routes.home, label: "Assessments" }}
-      />
-
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        {(["", "heart", "kidney", "diabetes"] as const).map((d) => (
-          <button
-            key={d || "all"}
-            className={`pill border ${
-              filter === d ? "border-accent-line bg-accent/10 text-ink" : "border-line text-muted"
-            }`}
-            onClick={() => {
-              setFilter(d);
-              setOffset(0);
-            }}
-          >
-            {d ? MODULE_NAMES[d] : "All"}
-          </button>
-        ))}
+    <div>
+      <div className="rise mb-10">
+        <Link to={routes.home} className="btn-quiet -ml-3 mb-4 text-sm">
+          ← Home
+        </Link>
+        <h1 className="display text-[2.7rem] text-ink sm:text-[4.1rem]">
+          Your saved <em>checks.</em>
+        </h1>
+        {anySaved && (
+          <p className="mt-4 text-lg text-body">
+            {page.total} {page.total === 1 ? "check" : "checks"}
+            {filter ? ` · ${MODULE_NAMES[filter].toLowerCase()}s` : ""}, newest first.
+          </p>
+        )}
       </div>
 
+      {showFilters && (
+        <div className="mb-8 flex flex-wrap items-center gap-2" role="group" aria-label="Show">
+          {(["", ...DISEASES] as const).map((d) => {
+            const on = filter === d;
+            return (
+              <button
+                key={d || "all"}
+                aria-pressed={on}
+                className={`btn rounded-full border px-4 py-2 text-base ${
+                  on
+                    ? "border-accent bg-accent text-accent-fg"
+                    : "border-line text-body hover:border-accent-line hover:text-ink"
+                }`}
+                onClick={() => {
+                  setFilter(d);
+                  setOffset(0);
+                }}
+              >
+                {d ? MODULE_NAMES[d] : "All"}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {page.items.length === 0 ? (
-        <Note>
-          <p className="font-medium text-ink">Nothing saved yet</p>
-          <p className="mt-1">
-            Run an assessment and choose <em>Save to my history</em> on the result screen.
-            Nothing is stored unless you ask for it.
-          </p>
-          <p className="mt-3">
-            <Link to={routes.home} className="btn-link">
-              Start an assessment →
-            </Link>
-          </p>
-        </Note>
+        filter ? (
+          <EmptyFiltered disease={filter} />
+        ) : (
+          <EmptyAll />
+        )
       ) : (
         <>
-          <ul className="space-y-3">
-            {page.items.map((item) => (
-              <Row key={item.id} item={item} onDelete={remove} />
+          <ul className="border-t border-line">
+            {page.items.map((item, i) => (
+              <Row key={item.id} item={item} index={i} onDelete={remove} />
             ))}
           </ul>
 
           {page.total > PAGE && (
-            <div className="mt-6 flex items-center gap-3 text-sm">
+            <div className="mt-8 flex items-center gap-3 text-sm">
               <button
-                className="btn-secondary py-2 text-xs"
+                className="btn-secondary rounded-full py-2"
                 disabled={offset === 0}
                 onClick={() => setOffset(Math.max(0, offset - PAGE))}
               >
                 ← Newer
               </button>
-              <span className="text-muted">
+              <span className="tnum text-muted">
                 {offset + 1}–{Math.min(offset + PAGE, page.total)} of {page.total}
               </span>
               <button
-                className="btn-secondary py-2 text-xs"
+                className="btn-secondary rounded-full py-2"
                 disabled={lastPage}
                 onClick={() => setOffset(offset + PAGE)}
               >
@@ -176,10 +287,6 @@ export default function History() {
           )}
         </>
       )}
-
-      <p className="mt-10 max-w-prose border-t border-line pt-5 text-xs text-faint">
-        {page.note}
-      </p>
-    </>
+    </div>
   );
 }

@@ -172,7 +172,7 @@ def set_password(db: DbSession, user: User, new_password: str, *, keep_session_i
 
 
 def delete_user(db: DbSession, user: User) -> None:
-    """Hard delete. Sessions, resets and saved analyses go with it, by cascade."""
+    """Hard delete. Sessions, resets, saved analyses and the health profile go with it, by cascade."""
     db.delete(user)
     db.commit()
 

@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 
 from backend.main import app
 from backend.schemas.features import example_payload
-from backend.tables import LoginAttempt, PasswordReset, User, UserSession
+from backend.tables import HealthProfile, LoginAttempt, PasswordReset, User, UserSession
 
 # Reachable without a session, and deliberately short. `/health` is a liveness probe, `/`
 # is the service description and disclaimer, `/auth/*` is how you get a session at all, and
@@ -29,7 +29,7 @@ PUBLIC_PREFIXES = ("/auth/",)
 # Concrete values for path parameters, so the sweep hits a real route rather than a 404.
 PATH_VALUES = {"disease": "heart", "case_id": "heart-positive-1"}
 
-TABLES = (User, UserSession, PasswordReset, LoginAttempt)
+TABLES = (User, UserSession, PasswordReset, LoginAttempt, HealthProfile)
 
 
 def _is_public(path: str) -> bool:

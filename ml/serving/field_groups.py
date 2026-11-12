@@ -62,9 +62,8 @@ GROUPS: dict[str, dict] = {
     },
     "cardiac_imaging": {
         "label": "From cardiac imaging",
-        "help": "A coronary angiogram (fluoroscopy) and a thallium perfusion scan. These are "
-                "specialist investigations — if you have not had them, say so, and the "
-                "estimate will be reported as reduced-coverage rather than quietly guessed.",
+        "help": "A coronary angiogram and a thallium scan. Most people haven't had these. If "
+                "you haven't, choose \"I don't have this\".",
         "order": 9,
     },
     "wellbeing": {
@@ -79,7 +78,7 @@ GROUPS: dict[str, dict] = {
     },
     "healthcare_access": {
         "label": "Healthcare access",
-        "help": "Your access to care. Asked because the training survey asked it.",
+        "help": "Whether you can see a doctor when you need to.",
         "order": 12,
     },
 }

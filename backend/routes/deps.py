@@ -49,6 +49,13 @@ def client_ip(request: Request) -> str | None:
     into a formality: one host could present a fresh address on every request.
     """
     if settings.trust_proxy_headers:
+        # A single-value header set by the edge (Render sits behind Cloudflare, which
+        # overwrites True-Client-IP) beats X-Forwarded-For, whose first entry a client
+        # can still write itself when the proxy appends rather than replaces.
+        if settings.client_ip_header:
+            direct = request.headers.get(settings.client_ip_header)
+            if direct:
+                return direct.strip()[:45] or None
         forwarded = request.headers.get("x-forwarded-for")
         if forwarded:
             return forwarded.split(",")[0].strip()[:45] or None

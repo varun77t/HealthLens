@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HealthLens Landing Mockup v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+<style>
+/* ---------------------------------------------------------------------------
+   Tokens: the app's own two-colour system (black and #e9dfc7).
+   A theme picks which one is the page; `.surface` is the other one.
+   --------------------------------------------------------------------------- */
+:root {
+  --canvas: #e9dfc7; --ink: #000; --ink-ch: 0 0 0;
+  --body: rgb(56 51 43); --muted: rgb(104 96 82);
+  --line: rgb(208 196 169); --hair: rgb(221 210 186);
+  --field: rgb(242 236 222); --soft: rgb(224 212 184);
+  --attention: rgb(133 84 16); --steady: rgb(58 101 86);
+
+  --card: #000; --c-ink: #e9dfc7; --c-body: rgb(193 184 165); --c-muted: rgb(143 136 121);
+  --c-line: rgb(58 54 47); --c-hair: rgb(42 39 34); --c-field: rgb(30 28 24); --c-soft: rgb(38 35 30);
+  --c-attention: rgb(226 186 120); --c-steady: rgb(145 188 170);
+
+  --bg: var(--canvas);
+  --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #000; --ink: #e9dfc7; --ink-ch: 233 223 199;
+    --body: rgb(193 184 165); --muted: rgb(143 136 121);
+    --line: rgb(58 54 47); --hair: rgb(42 39 34); --field: rgb(23 22 19); --soft: rgb(38 35 30);
+    --attention: rgb(226 186 120); --steady: rgb(145 188 170);
+    --card: #e9dfc7; --c-ink: #000; --c-body: rgb(56 51 43); --c-muted: rgb(104 96 82);
+    --c-line: rgb(208 196 169); --c-hair: rgb(221 210 186); --c-field: rgb(242 236 222);
+    --c-soft: rgb(224 212 184); --c-attention: rgb(133 84 16); --c-steady: rgb(58 101 86);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --canvas: #000; --ink: #e9dfc7; --ink-ch: 233 223 199;
+  --body: rgb(193 184 165); --muted: rgb(143 136 121);
+  --line: rgb(58 54 47); --hair: rgb(42 39 34); --field: rgb(23 22 19); --soft: rgb(38 35 30);
+  --attention: rgb(226 186 120); --steady: rgb(145 188 170);
+  --card: #e9dfc7; --c-ink: #000; --c-body: rgb(56 51 43); --c-muted: rgb(104 96 82);
+  --c-line: rgb(208 196 169); --c-hair: rgb(221 210 186); --c-field: rgb(242 236 222);
+  --c-soft: rgb(224 212 184); --c-attention: rgb(133 84 16); --c-steady: rgb(58 101 86);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scrollbar-color: var(--line) var(--canvas); }
+html, body { margin: 0; }
+body { background: var(--canvas); color: var(--body); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--ink); color: var(--canvas); }
+button { font: inherit; cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+
+.surface {
+  background: var(--card); color: var(--c-body); border-radius: 18px;
+  --ink: var(--c-ink); --body: var(--c-body); --muted: var(--c-muted); --line: var(--c-line);
+  --hair: var(--c-hair); --field: var(--c-field); --soft: var(--c-soft);
+  --attention: var(--c-attention); --steady: var(--c-steady); --bg: var(--card);
+}
+.surface ::selection { background: var(--c-ink); color: var(--card); }
+
+/* ---------------------------------------------------------------------------
+   Mockup chrome (not part of the design)
+   --------------------------------------------------------------------------- */
+.mock-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px 16px; background: #1b1a17; color: #d8d2c4; font: 12px/1 var(--sans);
+  border-bottom: 1px solid #2c2a25;
+}
+.mock-bar b { font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-size: 11px; color: #9c9583; margin-right: 6px; }
+.mock-bar button { border: 1px solid #3a372f; background: transparent; color: #d8d2c4; border-radius: 999px; padding: 6px 12px; font-size: 12px; }
+.mock-bar button[aria-pressed="true"] { background: #e9dfc7; color: #000; border-color: #e9dfc7; }
+.mock-bar .sep { width: 1px; height: 18px; background: #3a372f; margin: 0 4px; }
+.mock-bar .grow { flex: 1; }
+.viewport.phone { padding: 28px 16px 60px; background: #14130f; }
+.stage { container-type: inline-size; margin: 0 auto; max-width: 100%; background: var(--canvas); }
+.viewport.phone .stage { max-width: 390px; border-radius: 28px; overflow: clip; outline: 1px solid var(--line); }
+
+/* ---------------------------------------------------------------------------
+   Shared pieces
+   --------------------------------------------------------------------------- */
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 32px; }
+.display {
+  font-family: var(--serif); font-weight: 400; color: var(--ink); letter-spacing: -.025em;
+  line-height: 1.08; margin: 0; text-wrap: balance; font-optical-sizing: auto;
+}
+.d-xl { font-size: clamp(2.5rem, 5.6cqi, 4.1rem); }
+.d-lg { font-size: clamp(2.1rem, 4.2cqi, 3.3rem); }
+.small { font-size: 13px; color: var(--muted); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+  border-radius: 999px; padding: 13px 24px; font: 500 15px/1.2 var(--sans); border: 1px solid transparent;
+  text-decoration: none; transition: transform .2s var(--ease), background .2s, border-color .2s;
+}
+.btn:active { transform: translateY(1px) scale(.985); }
+.btn-primary { background: var(--ink); color: var(--bg); }
+.btn-primary:hover { background: color-mix(in srgb, var(--ink) 84%, var(--bg)); }
+.btn-primary i { transition: transform .3s var(--ease); }
+.btn-primary:hover i { transform: translateX(3px); }
+.btn-secondary { background: var(--field); color: var(--ink); border-color: var(--line); }
+.btn-secondary:hover { border-color: var(--ink); }
+.btn-sm { padding: 9px 16px; font-size: 14px; }
+
+/* ---------------------------------------------------------------------------
+   Nav. One account button, and only once the hero's own buttons are out of view,
+   so there is never a second copy of them on screen.
+   --------------------------------------------------------------------------- */
+.nav-bar { position: sticky; top: 0; z-index: 20; background: var(--canvas); border-bottom: 1px solid var(--line); }
+.nav { display: flex; align-items: center; gap: 8px; height: 68px; }
+.brand { font: 600 17px/1 var(--sans); letter-spacing: -.02em; color: var(--ink); text-decoration: none; margin-right: auto; }
+.nav-cta { opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .3s var(--ease), transform .3s var(--ease), visibility 0s .3s; }
+.nav-bar.past-hero .nav-cta { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.icon-btn { border: 0; background: transparent; color: var(--muted); width: 40px; height: 40px; border-radius: 10px; display: inline-grid; place-items: center; font-size: 19px; transition: background .2s, color .2s; }
+.icon-btn:hover { background: var(--soft); color: var(--ink); }
+
+/* ---------------------------------------------------------------------------
+   Hero
+   --------------------------------------------------------------------------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: 24px; align-items: center; padding-block: 24px 40px; min-height: min(calc(100dvh - 68px), 760px); }
+.hero h1 { text-wrap: nowrap; }
+.hero h1 em { font-style: italic; display: block; padding-bottom: .06em; }
+.lead { font-size: 19px; line-height: 1.55; color: var(--body); max-width: 31rem; margin: 22px 0 0; text-wrap: pretty; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+.helix { position: relative; height: 36rem; margin-right: -16px; }
+.helix canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%); }
+.helix .icon-btn { position: absolute; right: 12px; bottom: 12px; width: 34px; height: 34px; font-size: 14px; border: 1px solid var(--line); border-radius: 50%; background: var(--canvas); }
+
+/* ---------------------------------------------------------------------------
+   How it works: the heading stays put while the three steps scroll past it.
+   --------------------------------------------------------------------------- */
+.how { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); gap: 72px; padding-block: 112px 104px; border-top: 1px solid var(--line); }
+.how-side { position: sticky; top: 124px; align-self: start; }
+.how-nav { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 4px; }
+.how-nav a { display: flex; align-items: center; gap: 14px; padding: 7px 0; font: 500 16px/1.3 var(--sans); color: var(--muted); text-decoration: none; transition: color .3s; }
+.how-nav a::before { content: ""; width: 28px; height: 1px; background: currentColor; transform-origin: left; transform: scaleX(.4); transition: transform .5s var(--ease); }
+.how-nav a:hover { color: var(--ink); }
+.how-nav a.on { color: var(--ink); }
+.how-nav a.on::before { transform: scaleX(1); }
+
+.step { scroll-margin-top: 108px; }
+.step + .step { margin-top: 80px; }
+.step h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.6rem, 2.8cqi, 2.1rem); line-height: 1.12; letter-spacing: -.02em; color: var(--ink); margin: 0; }
+.step > p { margin: 10px 0 0; max-width: 32rem; text-wrap: pretty; }
+.demo { margin-top: 26px; padding: 26px; }
+.demo-cap { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+.demo-cap b { font-weight: 600; color: var(--ink); font-size: 14px; }
+
+.drop { display: grid; justify-items: center; text-align: center; padding: 44px 20px; border-radius: 14px; border: 1.5px dashed var(--line); }
+.drop i { font-size: 30px; color: var(--ink); }
+.drop b { font: 600 17px/1.3 var(--sans); color: var(--ink); margin-top: 14px; }
+.drop span { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto 132px; gap: 16px; align-items: center; padding: 13px 0; border-top: 1px solid var(--hair); font-size: 15px; }
+.vrow .v { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.vrow .v small { font-weight: 400; color: var(--muted); margin-left: 4px; font-size: 13px; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; justify-self: end; white-space: nowrap; }
+.status.ok { color: var(--steady); } .status.check { color: var(--attention); }
+
+.band-word { font-family: var(--serif); font-size: clamp(2.8rem, 6cqi, 4rem); line-height: 1; letter-spacing: -.03em; color: var(--ink); margin: 2px 0 0; }
+.band-next { margin: 12px 0 0; font-size: 15px; max-width: 28rem; }
+.factors { list-style: none; margin: 22px 0 0; padding: 0; }
+.factors li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--hair); font-size: 15px; }
+.factors .dir-i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--ink); font-size: 14px; }
+.factors .name { color: var(--ink); font-weight: 500; }
+.factors .dir { font-size: 13px; color: var(--muted); }
+
+/* ---------------------------------------------------------------------------
+   What it checks: three plain rows, then how they connect.
+   --------------------------------------------------------------------------- */
+.checks { padding-block: 104px 40px; border-top: 1px solid var(--line); }
+.check-rows { margin-top: 48px; }
+.check-row { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); gap: 72px; align-items: baseline; padding-block: 26px; border-top: 1px solid var(--line); }
+.check-row h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.9rem, 3.4cqi, 2.6rem); line-height: 1.1; letter-spacing: -.02em; color: var(--ink); margin: 0; }
+.check-row p { margin: 0; max-width: 34rem; text-wrap: pretty; }
+
+.link-band { margin-block: 40px 104px; padding: 56px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 48px; align-items: center; }
+.link-band p { margin: 16px 0 0; max-width: 30rem; text-wrap: pretty; }
+.chain { display: grid; grid-template-columns: auto 1fr auto; align-items: center; row-gap: 14px; column-gap: 14px; justify-self: end; width: min(100%, 360px); }
+.chain .pill { border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; font: 500 15px/1.2 var(--sans); color: var(--ink); white-space: nowrap; text-align: center; }
+.chain .from { grid-row: 1 / span 2; background: var(--soft); }
+.chain .rule { height: 1px; background: var(--line); position: relative; }
+.chain .rule::after { content: ""; position: absolute; right: 0; top: -3px; width: 7px; height: 7px; border-top: 1px solid var(--muted); border-right: 1px solid var(--muted); transform: rotate(45deg); }
+
+.foot { display: flex; flex-wrap: wrap; gap: 10px 32px; justify-content: space-between; padding-block: 24px 40px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.foot b { color: var(--ink); font-weight: 600; }
+
+/* ---------------------------------------------------------------------------
+   Phone width (the mockup's phone toggle narrows the stage)
+   --------------------------------------------------------------------------- */
+@container (max-width: 760px) {
+  .wrap { padding-inline: 20px; }
+  .hero { grid-template-columns: 1fr; min-height: 0; padding-block: 8px 48px; gap: 0; }
+  .helix { order: -1; height: 19rem; margin: 0 -8px; }
+  .hero h1 { text-wrap: balance; }
+  .lead { font-size: 17px; }
+  .ctas .btn { flex: 1 1 auto; }
+  .how { grid-template-columns: 1fr; gap: 40px; padding-block: 64px; }
+  .how-side { position: static; }
+  .how-nav { display: none; }
+  .step + .step { margin-top: 56px; }
+  .demo { padding: 18px; }
+  .vrow { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+  .vrow .status { grid-column: 1 / -1; justify-self: start; }
+  .checks { padding-block: 64px 24px; }
+  .check-row { grid-template-columns: 1fr; gap: 8px; padding-block: 22px; }
+  .link-band { grid-template-columns: 1fr; padding: 32px 24px; gap: 32px; margin-block: 24px 64px; }
+  .chain { justify-self: start; }
+  .nav-cta { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; }
+  html { scroll-behavior: auto; }
+}
+html { scroll-behavior: smooth; }
+</style>
+</head>
+<body>
+
+<div class="mock-bar" role="toolbar" aria-label="Mockup controls">
+  <b>Mockup</b> Landing v2
+  <span class="grow"></span>
+  <button data-width="desktop" aria-pressed="true">Desktop</button>
+  <button data-width="phone" aria-pressed="false">Phone</button>
+  <span class="sep"></span>
+  <button data-theme-set="light" aria-pressed="false">Light</button>
+  <button data-theme-set="dark" aria-pressed="false">Dark</button>
+</div>
+
+<div class="viewport" id="viewport">
+<div class="stage">
+
+  <div class="nav-bar" id="nav-bar">
+    <header class="wrap nav">
+      <a class="brand" href="#top">HealthLens</a>
+      <a class="btn btn-primary btn-sm nav-cta" href="#" id="nav-cta" tabindex="-1">Create an account</a>
+      <button class="icon-btn" aria-label="Switch theme" id="theme-toggle"><i class="ph ph-sun" id="theme-icon"></i></button>
+    </header>
+  </div>
+
+  <main id="top">
+    <!-- HERO: headline, one sentence, the only two account buttons on the page -->
+    <section class="wrap hero">
+      <div>
+        <h1 class="display d-xl">Your health results, <em>explained simply.</em></h1>
+        <p class="lead">Upload a lab report or a photo of it, and see what stands out in everyday language.</p>
+        <div class="ctas" id="hero-ctas">
+          <a class="btn btn-primary" href="#">Create an account <i class="ph ph-arrow-right"></i></a>
+          <a class="btn btn-secondary" href="#">Sign in</a>
+        </div>
+      </div>
+      <div class="helix" id="helix">
+        <canvas aria-hidden="true"></canvas>
+        <button class="icon-btn" id="helix-toggle" aria-label="Pause animation" title="Pause animation"><i class="ph ph-pause"></i></button>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS: each step shows the real screen, in small -->
+    <section class="wrap how" id="how">
+      <div class="how-side">
+        <h2 class="display d-lg">From a lab report to plain words.</h2>
+        <ol class="how-nav" id="how-nav">
+          <li><a href="#step-upload" class="on">Upload</a></li>
+          <li><a href="#step-check">Check</a></li>
+          <li><a href="#step-understand">Understand</a></li>
+        </ol>
+      </div>
+
+      <div>
+        <article class="step" id="step-upload">
+          <h3>Upload your report</h3>
+          <p>A PDF, a scan, or a photo from your phone. No report handy? Fill in a short form instead.</p>
+          <div class="surface demo" role="img" aria-label="Example of the upload area">
+            <div class="drop">
+              <i class="ph ph-upload-simple"></i>
+              <b>Drop your report here</b>
+              <span>PDF, scan or photo</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="step" id="step-check">
+          <h3>Check what we read</h3>
+          <p>Every value is shown to you first. Anything unclear is marked, so you can fix it or skip it.</p>
+          <div class="surface demo" role="img" aria-label="Example of the values read from a report">
+            <div class="demo-cap"><b>Read from your report</b><span>Example values</span></div>
+            <div class="vrow"><span>Blood sugar</span><span class="v">104<small>mg/dL</small></span><span class="status ok"><i class="ph ph-check"></i>Read clearly</span></div>
+            <div class="vrow"><span>Creatinine</span><span class="v">1.1<small>mg/dL</small></span><span class="status ok"><i class="ph ph-check"></i>Read clearly</span></div>
+            <div class="vrow"><span>Haemoglobin</span><span class="v">13.2<small>g/dL</small></span><span class="status check"><i class="ph ph-eye"></i>Please verify</span></div>
+          </div>
+        </article>
+
+        <article class="step" id="step-understand">
+          <h3>See what stands out</h3>
+          <p>A plain answer, and the details that moved it up or down. Save it to compare next time.</p>
+          <div class="surface demo" role="img" aria-label="Example of a result">
+            <div class="demo-cap"><b>Kidney check</b><span>Example result</span></div>
+            <p class="band-word">Moderate</p>
+            <p class="band-next">Worth mentioning to your doctor at your next check-up.</p>
+            <ul class="factors">
+              <li><span class="dir-i"><i class="ph ph-arrow-up"></i></span><span class="name">Creatinine</span><span class="dir">moved it up</span></li>
+              <li><span class="dir-i"><i class="ph ph-arrow-down"></i></span><span class="name">Haemoglobin</span><span class="dir">moved it down</span></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- WHAT IT CHECKS -->
+    <section class="wrap checks">
+      <h2 class="display d-lg">Three checks, each on its own.</h2>
+      <div class="check-rows">
+        <div class="check-row"><h3>Heart</h3><p>Uses the numbers from a heart check-up, such as blood pressure and cholesterol.</p></div>
+        <div class="check-row"><h3>Kidneys</h3><p>Uses the values on a routine blood and urine report.</p></div>
+        <div class="check-row"><h3>Blood sugar</h3><p>Uses a short set of questions about your health and daily habits.</p></div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <section class="surface link-band">
+        <div>
+          <h2 class="display d-lg">One result can affect another.</h2>
+          <p>When something stands out, HealthLens gives you a heads-up about what is worth watching next.</p>
+        </div>
+        <div class="chain" aria-hidden="true">
+          <span class="pill from">Blood sugar</span><span class="rule"></span><span class="pill">Kidneys</span>
+          <span class="rule"></span><span class="pill">Heart</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap foot">
+    <b>HealthLens</b>
+    <span>HealthLens helps you understand your results. It doesn't diagnose anything, so always talk to a doctor about your health.</span>
+  </footer>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+(function () {
+  var root = document.documentElement;
+  var darkMq = window.matchMedia("(prefers-color-scheme: dark)");
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---- mockup controls + theme ---- */
+  function isDark() { var t = root.getAttribute("data-theme"); return t ? t === "dark" : darkMq.matches; }
+  function syncTheme() {
+    var dark = isDark();
+    document.getElementById("theme-icon").className = "ph " + (dark ? "ph-sun" : "ph-moon");
+    document.querySelectorAll("[data-theme-set]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String((b.dataset.themeSet === "dark") === dark));
+    });
+  }
+  document.querySelectorAll("[data-theme-set]").forEach(function (b) {
+    b.addEventListener("click", function () { root.setAttribute("data-theme", b.dataset.themeSet); syncTheme(); });
+  });
+  document.getElementById("theme-toggle").addEventListener("click", function () {
+    root.setAttribute("data-theme", isDark() ? "light" : "dark"); syncTheme();
+  });
+  darkMq.addEventListener("change", syncTheme);
+  syncTheme();
+
+  var viewport = document.getElementById("viewport");
+  document.querySelectorAll("[data-width]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      viewport.classList.toggle("phone", b.dataset.width === "phone");
+      document.querySelectorAll("[data-width]").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+    });
+  });
+
+  /* ---- the nav button exists only while the hero's buttons are off screen ---- */
+  var navBar = document.getElementById("nav-bar"), navCta = document.getElementById("nav-cta");
+  new IntersectionObserver(function (en) {
+    var past = !en[0].isIntersecting;
+    navBar.classList.toggle("past-hero", past);
+    navCta.tabIndex = past ? 0 : -1;
+  }, { rootMargin: "-68px 0px 0px 0px" }).observe(document.getElementById("hero-ctas"));
+
+  /* ---- which step is being read ---- */
+  var links = document.querySelectorAll("#how-nav a");
+  var stepIo = new IntersectionObserver(function (en) {
+    en.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      links.forEach(function (a) { a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id); });
+    });
+  }, { rootMargin: "-35% 0px -55% 0px" });
+  document.querySelectorAll(".step").forEach(function (s) { stepIo.observe(s); });
+
+  /* ---- the helix: a straight port of the app's DnaHelix component ---- */
+  var box = document.getElementById("helix"), canvas = box.querySelector("canvas"), g = canvas.getContext("2d");
+  var toggle = document.getElementById("helix-toggle");
+
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function smooth(a, b, v) { v = clamp01((v - a) / (b - a)); return v * v * (3 - 2 * v); }
+
+  var PARTS = (function () {
+    var r = rng(20260925), P = [], i, j;
+    function gauss() { return (r() + r() + r() - 1.5) / 1.5; }
+    for (i = 0; i < 2200; i++) {
+      P.push({ k: 0, t: r(), s: i & 1 ? Math.PI : 0, jr: gauss() * 0.09, ja: gauss() * 0.012, jz: gauss() * 0.12, sz: 0.7 + r() * 0.9, sx: gauss(), sy: gauss(), d: r() });
+    }
+    var RUNGS = 44;
+    for (i = 0; i < RUNGS; i++) {
+      var t = (i + 0.5) / RUNGS;
+      for (j = 0; j < 20; j++) {
+        var u = (j + r() * 0.6) / 20;
+        if (Math.abs(u - 0.5) < 0.045) continue;
+        P.push({ k: 1, t: t, u: u, jr: gauss() * 0.02, ja: gauss() * 0.004, sz: 0.55 + r() * 0.6, sx: gauss(), sy: gauss(), d: r() });
+      }
+    }
+    for (i = 0; i < 260; i++) {
+      var end = r() < 0.75;
+      P.push({ k: 2, t: end ? (r() < 0.5 ? r() * 0.2 : 1 - r() * 0.2) : r(), s: r() * Math.PI * 2, dx: gauss(), dy: gauss(), life: r(), rate: 0.05 + r() * 0.08, sz: 0.5 + r() * 1.1, sx: gauss(), sy: gauss(), d: r() });
+    }
+    return P;
+  })();
+
+  function readInk() {
+    var v = getComputedStyle(root).getPropertyValue("--ink-ch").trim().split(/\s+/).map(Number);
+    return v.length === 3 && v.every(function (n) { return !isNaN(n); }) ? v : [0, 0, 0];
+  }
+
+  var W = 0, H = 0, ink = readInk(), visible = true, on = !reduce;
+  var S = { phase: 0.6, speed: 0.42, run: on ? 1 : 0, build: 1, tilt: 0, time: 0 };
+  var back = [], front = [];
+
+  function size() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = box.clientWidth; H = box.clientHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function paint(list) {
+    for (var i = 0; i < list.length; i++) {
+      var q = list[i];
+      g.fillStyle = "rgba(" + ink[0] + "," + ink[1] + "," + ink[2] + "," + q.a.toFixed(3) + ")";
+      if (q.r < 0.9) g.fillRect(q.x - q.r, q.y - q.r, q.r * 2, q.r * 2);
+      else { g.beginPath(); g.arc(q.x, q.y, q.r, 0, 6.2832); g.fill(); }
+    }
+  }
+  function draw() {
+    if (!W || !H) return;
+    g.clearRect(0, 0, W, H);
+    var alpha = 0.37 + S.tilt;
+    var ax = Math.sin(alpha), ay = Math.cos(alpha), nx = ay, ny = -ax;
+    var cx = W * 0.5, cy = H * 0.5;
+    var len = Math.hypot(W, H) * 1.02;
+    var R = Math.min(W * 0.2, H * 0.13, 96);
+    var turns = len / (R * 4.1);
+    var spread = Math.max(W, H) * 0.55;
+    back.length = 0; front.length = 0;
+
+    for (var i = 0; i < PARTS.length; i++) {
+      var p = PARTS[i];
+      var edge = smooth(0.62, 1, Math.abs(p.t - 0.5) * 2);
+      var th = p.t * turns * Math.PI * 2 + S.phase;
+      var off, z, a, along = p.t;
+      if (p.k === 0) {
+        var loose = 1 + edge * 7;
+        off = Math.sin(th + p.s) + p.jr * loose; z = Math.cos(th + p.s) + p.jz * loose;
+        along += p.ja * loose; a = 1 - edge * 0.9;
+      } else if (p.k === 1) {
+        var m = 1 - 2 * p.u;
+        off = Math.sin(th) * m + p.jr * (1 + edge * 6); z = Math.cos(th) * m;
+        along += p.ja; a = (0.7 - edge * 0.65) * (0.55 + 0.45 * Math.abs(Math.sin(th)));
+      } else {
+        var life = (p.life + S.time * p.rate) % 1, reach = life * (0.8 + edge * 2.2);
+        off = Math.sin(th + p.s) + p.dx * reach; z = Math.cos(th + p.s);
+        along += p.dy * reach * 0.05; a = Math.sin(life * Math.PI) * (0.35 + edge * 0.45);
+      }
+      var x = cx + ax * (along - 0.5) * len + nx * off * R;
+      var y = cy + ay * (along - 0.5) * len + ny * off * R;
+      if (S.build < 1) {
+        var pr = clamp01(S.build * 1.6 - (p.t * 0.45 + p.d * 0.15));
+        var e = 1 - Math.pow(1 - pr, 3);
+        x += p.sx * spread * (1 - e); y += p.sy * spread * 0.6 * (1 - e); a *= pr;
+      }
+      if (a <= 0.01 || x < -4 || y < -4 || x > W + 4 || y > H + 4) continue;
+      var depth = (z + 1) / 2;
+      (z < 0 ? back : front).push({ x: x, y: y, r: p.sz * (0.55 + depth * 0.95), a: a * (0.22 + depth * 0.78) });
+    }
+    paint(back); paint(front);
+  }
+
+  gsap.ticker.add(function (_t, dt) {
+    if (!visible) return;
+    var s = Math.min(dt, 50) / 1000;
+    S.phase += S.speed * S.run * s; S.time += s * S.run;
+    draw();
+  });
+
+  var tiltTo = gsap.quickTo(S, "tilt", { duration: 1.2, ease: "power3.out" });
+  var host = box.parentElement;
+  host.addEventListener("pointermove", function (e) {
+    if (!on || e.pointerType === "touch") return;
+    var b = host.getBoundingClientRect();
+    tiltTo(((e.clientX - b.left) / b.width - 0.5) * -0.14);
+  });
+  host.addEventListener("pointerleave", function () { tiltTo(0); });
+
+  new IntersectionObserver(function (en) { visible = en[0].isIntersecting; }).observe(box);
+  new ResizeObserver(function () { size(); draw(); }).observe(box);
+  function onTheme() { ink = readInk(); draw(); }
+  new MutationObserver(onTheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  darkMq.addEventListener("change", onTheme);
+
+  function syncToggle() {
+    var label = on ? "Pause animation" : "Play animation";
+    toggle.setAttribute("aria-label", label); toggle.title = label;
+    toggle.firstElementChild.className = "ph " + (on ? "ph-pause" : "ph-play");
+  }
+  toggle.addEventListener("click", function () {
+    on = !on;
+    gsap.to(S, { run: on ? 1 : 0, duration: 0.6, ease: "power2.out", overwrite: "auto" });
+    if (!on) tiltTo(0);
+    syncToggle();
+  });
+  syncToggle();
+
+  size();
+  if (!reduce) {
+    S.build = 0; S.speed = 3.2;
+    gsap.timeline()
+      .to(S, { build: 1, duration: 2.6, ease: "power2.out" }, 0.05)
+      .to(S, { speed: 0.42, duration: 3.2, ease: "expo.out" }, 0.05);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

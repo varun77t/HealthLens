@@ -18,6 +18,7 @@ approximated by hand or filled in.
 """
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -103,6 +104,14 @@ class LocalExplanation:
         }
 
 
+# KernelExplainer samples coalitions with NumPy's global generator. Unseeded, the same input
+# gets a slightly different explanation on every request, which reorders near-tied factors
+# ("what stood out" changed between two runs of one report). Each call is seeded and the
+# previous global state restored afterwards; the lock keeps concurrent requests from
+# interleaving on that shared state.
+_KERNEL_RNG_LOCK = threading.Lock()
+
+
 class DiseaseExplainer:
     """SHAP wrapper around a fitted pipeline for one disease."""
 
@@ -151,7 +160,14 @@ class DiseaseExplainer:
 
     def _shap_transformed(self, Xt: np.ndarray) -> np.ndarray:
         if self.kind == "kernel":
-            return _positive_class(self.explainer.shap_values(Xt, silent=True))
+            with _KERNEL_RNG_LOCK:
+                saved = np.random.get_state()
+                np.random.seed(RANDOM_STATE)
+                try:
+                    vals = self.explainer.shap_values(Xt, silent=True)
+                finally:
+                    np.random.set_state(saved)
+            return _positive_class(vals)
         return _positive_class(self.explainer.shap_values(Xt))
 
     @property
@@ -201,7 +217,8 @@ class DiseaseExplainer:
                 "contribution": float(agg[feat]),
                 "description": self.spec.describe(feat),
             }
-            for feat in sorted(self.original_features, key=lambda f: -abs(agg[f]))
+            # Largest first; exact ties broken by name so the order never depends on chance.
+            for feat in sorted(self.original_features, key=lambda f: (-abs(agg[f]), f))
         ]
         return LocalExplanation(
             base_value=self.base_value,

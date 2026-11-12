@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-09-25T12:06:46.298Z",
+        "reason": "user confirmed: asked for Geist on headings and then the navbar to match"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/mockups/healthlens-landing-v2.html"
+        ],
+        "createdAt": "2026-11-12T15:48:55.388Z",
+        "reason": "Flags hairline dividers between full-width sections (nav-bar, .how, .check-row); their inset comes from padding-block and the 68px centred nav, verified in the browser"
+      }
+    ]
+  }
+}

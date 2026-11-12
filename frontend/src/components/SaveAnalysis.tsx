@@ -6,31 +6,62 @@ import * as routes from "../lib/routes";
 import type { Disease, SourceKind } from "../types";
 
 /**
- * Saving is a separate, explicit act.
+ * Saving is a separate, explicit act, in two pieces so the page can place them apart.
  *
- * Nothing about running an assessment writes to the database — signing in unlocked the
- * flow, it did not start a record. This is the only control in the application that stores
- * health information, so it says what it keeps *before* it is pressed rather than in a
- * policy page afterwards.
+ * `SaveButton` sits in the result's action row and keeps that row's height whatever state it
+ * is in: "Save to my history", then "Saved · View" once done. `SaveForm` opens full width
+ * below the row, so opening it never pushes the other buttons around.
  *
  * The inputs are what get sent. The server re-runs the model and stores its own answer, so
  * a saved entry is a result the model produced, not a number this page reported.
  */
-export function SaveAnalysis({
+export function SaveButton({
+  open,
+  savedId,
+  onOpen,
+}: {
+  open: boolean;
+  savedId: string | null;
+  onOpen: () => void;
+}) {
+  if (savedId) {
+    return (
+      <Link to={routes.historyItem(savedId)} className="btn-secondary">
+        <CheckIcon />
+        Saved · View
+      </Link>
+    );
+  }
+  return (
+    <button
+      className="btn-secondary"
+      onClick={onOpen}
+      aria-expanded={open}
+      aria-controls="save-form"
+      disabled={open}
+    >
+      Save to my history
+    </button>
+  );
+}
+
+export function SaveForm({
   disease,
   features,
   sourceKind,
   sourceDocument,
+  onSaved,
+  onCancel,
 }: {
   disease: Disease;
   features: Record<string, number | null>;
   sourceKind: SourceKind;
   sourceDocument: string | null;
+  onSaved: (id: string) => void;
+  onCancel: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
-  const [savedId, setSavedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
@@ -44,7 +75,7 @@ export function SaveAnalysis({
         source_document: sourceDocument,
         label: label.trim() || null,
       });
-      setSavedId(saved.id);
+      onSaved(saved.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save this analysis.");
     } finally {
@@ -52,47 +83,18 @@ export function SaveAnalysis({
     }
   }
 
-  if (savedId) {
-    return (
-      <Note tone="attention">
-        <p className="font-medium text-ink">Saved to your history</p>
-        <p className="mt-1">
-          <Link to={routes.historyItem(savedId)} className="btn-link">
-            Open it
-          </Link>{" "}
-          ·{" "}
-          <Link to={routes.history} className="btn-link">
-            All saved analyses
-          </Link>
-        </p>
-      </Note>
-    );
-  }
-
-  if (!open) {
-    return (
-      <button className="btn-secondary" onClick={() => setOpen(true)}>
-        Save to my history
-      </button>
-    );
-  }
-
   return (
-    <div className="surface w-full max-w-lg p-6">
-      <h3 className="text-sm font-semibold text-ink">Save this analysis</h3>
-      <p className="mt-2 text-sm text-body">
-        This stores the values you entered, the estimate, and the model version and threshold
-        that produced it — so the result stays readable later even if the model changes.
-        The uploaded document itself is not stored. You can delete this entry, or your whole
-        account, at any time.
-      </p>
+    <div id="save-form" className="surface mt-6 p-6">
+      <h3 className="text-base font-semibold text-ink">Save to my history</h3>
 
-      <div className="mt-5">
+      <div className="mt-4 max-w-md">
         <TextField
-          label="Label"
+          label="Name (optional)"
           value={label}
           onChange={setLabel}
-          placeholder="Optional — e.g. 'March check-up'"
+          placeholder="e.g. March check-up"
+          hint="So you can find it again later."
+          autoFocus
         />
       </div>
 
@@ -104,12 +106,21 @@ export function SaveAnalysis({
 
       <div className="mt-5 flex flex-wrap gap-3">
         <button className="btn-primary" onClick={save} disabled={busy}>
-          {busy ? "Saving…" : "Save to my history"}
+          {busy ? "Saving…" : "Save"}
         </button>
-        <button className="btn-quiet" onClick={() => setOpen(false)} disabled={busy}>
-          Not now
+        <button className="btn-quiet" onClick={onCancel} disabled={busy}>
+          Cancel
         </button>
       </div>
     </div>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
   );
 }

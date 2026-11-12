@@ -1,5 +1,6 @@
 import type { FeatureSpec, FieldState } from "../types";
 import { outOfObservedRange } from "../lib/intake";
+import { displayUnit, plainHelp } from "../lib/plain";
 
 /**
  * One input, rendered from the model's exported feature dictionary.
@@ -18,23 +19,31 @@ export function FieldInput({
   state,
   onChange,
   compact = false,
+  showUnavailableToggle = true,
 }: {
   feature: FeatureSpec;
   state: FieldState;
   onChange: (next: FieldState) => void;
   compact?: boolean;
+  /** Off where the surrounding panel offers its own "I don't have this" button. */
+  showUnavailableToggle?: boolean;
 }) {
   const unavailable = state.status === "unavailable";
   const extrapolated = outOfObservedRange(feature, state.value);
   const id = `f-${feature.name}`;
+  // The "of 5" scale suffix suits a shown value ("3 of 5"), not an input label; the help line
+  // under the label already explains the scale.
+  const unit = displayUnit(feature) === "of 5" ? "" : displayUnit(feature);
+  const help = plainHelp(feature);
 
   return (
     <div className={compact ? "" : "py-4"}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <label htmlFor={id} className="text-sm font-medium text-ink">
           {feature.label}
-          {feature.unit && <span className="ml-1.5 text-xs text-faint">({feature.unit})</span>}
+          {unit && <span className="ml-1.5 text-xs text-muted">({unit})</span>}
         </label>
+        {showUnavailableToggle && (
         <button
           type="button"
           className={`text-xs underline-offset-4 hover:underline ${
@@ -51,7 +60,9 @@ export function FieldInput({
         >
           {unavailable ? "I do have this" : "I don't have this"}
         </button>
+        )}
       </div>
+      {help && <p className="mt-1 text-xs text-muted">{help}</p>}
 
       {!unavailable && (
         <div className="mt-2">
@@ -104,13 +115,12 @@ export function FieldInput({
 
       {extrapolated && (
         <p className="mt-2 text-xs text-caution">
-          Outside the range seen in training ({feature.observed_min}–{feature.observed_max}
-          {feature.unit ? ` ${feature.unit}` : ""}). Worth checking the units.
+          This is an unusual value. Please check the number{unit ? " and its units" : ""}.
         </p>
       )}
       {unavailable && (
         <p className="mt-2 text-xs text-muted">
-          Recorded as unavailable. The analysis will note that it didn't know this.
+          Got it. We'll leave this one out.
         </p>
       )}
     </div>

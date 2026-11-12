@@ -35,7 +35,7 @@ from sqlalchemy import inspect
 
 from backend.db import engine, session_factory
 from backend.routes import (
-    analyses, analytics, auth, documents, health, models, predict, scenario,
+    analyses, analytics, auth, documents, health, models, picture, predict, scenario,
 )
 from backend.routes.deps import require_user
 from backend.services import auth_service
@@ -159,7 +159,7 @@ app.include_router(health.router)
 app.include_router(auth.router)
 
 for _router in (models.router, predict.router, analytics.router, scenario.router,
-                documents.router, analyses.router):
+                documents.router, analyses.router, picture.router):
     app.include_router(_router, dependencies=[Depends(require_user)])
 
 

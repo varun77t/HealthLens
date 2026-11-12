@@ -1,0 +1,53 @@
+{
+  "model": "CKD Prognosis Consortium, 5-year risk of incident eGFR <60 mL/min/1.73 m2, all events (confirmed and unconfirmed)",
+  "citation": "Nelson RG, Grams ME, Ballew SH, et al. Development of Risk Prediction Equations for Incident Chronic Kidney Disease. JAMA. 2019;322(21):2104-2114. doi:10.1001/jama.2019.17379",
+  "extracted_from": "JAMA online supplement (Supplement 1): eTable 8 (prediction equations), eTable 2 (expected log10 ACR, nondiabetic), eAppendix 1.1 (eGFR by CKD-EPI 2009). Values typed from the supplement and verified against every row of eTables 9-10 (total incident eGFR <60 column).",
+  "form": "risk = 1 - exp(-(5 ** shape) * exp(linear predictor))",
+  "population": "eGFR above 60 mL/min/1.73 m2",
+  "egfr_equation": "CKD-EPI 2009 creatinine equation, with its race coefficient, as used to develop the equations",
+  "nondiabetic": {
+    "shape": 1.055408,
+    "intercept": -3.609661,
+    "age": 0.2582196,
+    "female": 0.1821665,
+    "black": 0.1808945,
+    "egfr_below_90": 0.4581006,
+    "egfr_above_90": -0.3159218,
+    "cvd": 0.1953927,
+    "ever_smoked": 0.1213741,
+    "hypertension": 0.3543645,
+    "bmi": 0.0630538,
+    "log10_acr_vs_expected": 0.3519087
+  },
+  "expected_log10_acr_nondiabetic": {
+    "intercept": 0.6754442,
+    "age": 0.0222581,
+    "female": 0.045902,
+    "black": -0.0340495,
+    "egfr_below_90": 0.0085871,
+    "egfr_above_90": -0.0275825,
+    "cvd": 0.0495695,
+    "ever_smoked": 0.0381086,
+    "hypertension": 0.1286836,
+    "bmi": 0.0218783
+  },
+  "diabetic": {
+    "shape": 0.9766551,
+    "intercept": -2.647004,
+    "age": 0.1351572,
+    "female": 0.1381975,
+    "black": 0.0920208,
+    "egfr_below_90": 0.3546697,
+    "egfr_above_90": -0.1525133,
+    "cvd": 0.1870637,
+    "hba1c": 0.0619679,
+    "insulin": 0.1078296,
+    "no_dm_medicine": -0.150944,
+    "hba1c_x_insulin": 0.023959,
+    "hba1c_x_no_dm_medicine": 0.0398424,
+    "ever_smoked": -0.00084,
+    "hypertension": 0.3653268,
+    "bmi": 0.050306,
+    "log10_acr_minus_1": 0.3737905
+  }
+}

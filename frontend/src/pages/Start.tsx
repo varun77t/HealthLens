@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { ErrorBox, Note, PageHead, Spinner } from "../components/Chrome";
 import { UploadDropzone } from "../components/UploadDropzone";
@@ -8,9 +8,9 @@ import { useSession } from "../state";
 import type { Disease, DemoReportsResponse, SchemaResponse } from "../types";
 
 const HEADINGS: Record<string, string> = {
-  heart: "Heart Health",
-  kidney: "Kidney Health",
-  diabetes: "Diabetes",
+  heart: "Heart check",
+  kidney: "Kidney check",
+  diabetes: "Blood sugar check",
 };
 
 /**
@@ -61,6 +61,8 @@ export default function Start() {
     }
   };
 
+  const questionnaire = disease === "diabetes";
+
   const manual = () => {
     session.start(disease, schema, emptyIntake(schema));
     nav(`/app/${disease}/enter`);
@@ -68,73 +70,110 @@ export default function Start() {
 
   return (
     <div>
-      <PageHead
-        eyebrow={HEADINGS[disease] ?? schema.module}
-        title="Let's get your information"
-        lead="Upload a medical report and we'll extract the information we can use."
-        back={{ to: "/app", label: "All assessments" }}
-      />
+      {questionnaire ? (
+        <>
+          {/* The blood sugar check is built on a health survey, not on lab values, so a
+              report is rarely useful to it. The questionnaire leads; upload stays available. */}
+          <PageHead
+            eyebrow={HEADINGS[disease] ?? schema.module}
+            title={
+              <>
+                A few questions <em>about you.</em>
+              </>
+            }
+            display
+            lead="This check is a short questionnaire about your health and everyday habits. No report needed."
+            back={{ to: "/app", label: "Home" }}
+          />
+          <button className="btn-primary px-7 py-3 text-base" onClick={manual}>
+            Start the questionnaire →
+          </button>
 
-      <UploadDropzone onFile={upload} busy={busy} />
+          <div className="mt-14 border-t border-line pt-8">
+            <h2 className="text-base font-semibold text-ink">Have a report with your BMI or blood pressure?</h2>
+            <p className="mt-1 max-w-prose text-sm text-muted">
+              Upload it and we'll fill in what we can. You'll answer the rest.
+            </p>
+            <div className="mt-5">
+              <UploadDropzone onFile={upload} busy={busy} />
+            </div>
+            {uploadError && (
+              <div className="mt-4">
+                <Note tone="caution">{uploadError}</Note>
+              </div>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <PageHead
+            eyebrow={HEADINGS[disease] ?? schema.module}
+            title={
+              <>
+                Let's read <em>your report.</em>
+              </>
+            }
+            display
+            lead="Upload a medical report, or a photo of it, and we'll pick out the information we can use."
+            back={{ to: "/app", label: "Home" }}
+          />
 
-      {uploadError && (
-        <div className="mt-4">
-          <Note tone="caution">{uploadError}</Note>
-        </div>
+          <UploadDropzone onFile={upload} busy={busy} />
+
+          {uploadError && (
+            <div className="mt-4">
+              <Note tone="caution">{uploadError}</Note>
+            </div>
+          )}
+
+          <p className="mt-5 max-w-prose text-sm text-muted">
+            You'll be able to check everything we found, and fill in anything missing, before we
+            go any further. Photos may need a quick extra check.
+          </p>
+
+          <div className="mt-10 flex flex-col gap-2 border-t border-line pt-8 sm:flex-row sm:items-baseline sm:gap-3">
+            <span className="text-sm text-muted">Don't have a report?</span>
+            <button className="btn-link self-start" onClick={manual}>
+              Enter information manually →
+            </button>
+          </div>
+        </>
       )}
-
-      <p className="mt-5 max-w-prose text-sm text-muted">
-        We'll extract the information available in your report. You'll be able to review and
-        complete anything that's missing before we analyze it. Your document is read once and
-        never stored.
-      </p>
-
-      <div className="mt-10 flex flex-col gap-2 border-t border-line pt-8 sm:flex-row sm:items-baseline sm:gap-3">
-        <span className="text-sm text-muted">Don't have a report?</span>
-        <button className="btn-link" onClick={manual}>
-          Enter information manually →
-        </button>
-      </div>
 
       {demos && demos.cases.some((c) => c.available) && (
         <div className="mt-12">
-          <p className="eyebrow mb-3">Trying this out</p>
-          <div className="surface p-6">
-            <p className="max-w-prose text-sm text-body">
-              Download a sample report to see the whole flow. These documents are fabricated
-              and say so on their face, but the values inside them come from real records in
-              the held-out test split — data this model was never trained on — so the
-              analysis at the end is genuine.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              {demos.cases
-                .filter((c) => c.available)
-                .map((c) => (
-                  <a
-                    key={c.id}
-                    href={api.demoReportUrl(disease, c.id)}
-                    className="btn-secondary py-2 text-xs"
-                    download={c.filename}
-                  >
-                    ↓ Sample report{" "}
-                    {c.id.endsWith("1") ? "" : "(2)"}
-                    {c.recorded_label === 1 ? " · A" : " · B"}
-                  </a>
-                ))}
-            </div>
-            <p className="mt-4 text-xs text-faint">
-              The recorded outcome is deliberately not shown here — download one, run it
-              through, and compare afterwards.
-            </p>
+          <h2 className="display text-[1.9rem] sm:text-[2.3rem]">
+            Want to try it first?
+          </h2>
+          <p className="mt-2 text-sm text-muted">
+            Download an example report, then upload it above.
+          </p>
+          <div className="mt-5 grid gap-3 sm:flex sm:flex-wrap">
+            {demos.cases
+              .filter((c) => c.available)
+              .map((c) => (
+                <a
+                  key={c.id}
+                  href={api.demoReportUrl(disease, c.id)}
+                  className="btn-secondary w-full py-2 text-sm sm:w-auto"
+                  download={c.filename}
+                >
+                  <DownloadIcon />
+                  Example report {c.example}
+                </a>
+              ))}
           </div>
         </div>
       )}
-
-      <div className="mt-12">
-        <Link to={`/app/${disease}/about`} className="btn-link text-xs">
-          How is this estimated? Model, data and limitations →
-        </Link>
-      </div>
     </div>
+  );
+}
+
+function DownloadIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" />
+    </svg>
   );
 }

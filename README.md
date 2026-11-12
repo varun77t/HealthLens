@@ -1,7 +1,7 @@
 # HealthLens
 
 **Explainable machine-learning risk prediction for heart disease, chronic kidney disease
-and diabetes, built on public datasets.** Upload a health report or fill in a short form,
+and diabetes, built on public datasets.** Upload a health report (a PDF, or a photo of it) or fill in a short form,
 and see what stands out, in everyday language. The project and its code are named
 *Multi-Disease AI*; HealthLens is the web app.
 
@@ -57,13 +57,13 @@ flowchart TB
 
     subgraph FE["💻 Frontend · React + Vite + Tailwind"]
         direction LR
-        ui1["Sign in"] --> ui2["Choose assessment"] --> ui3["Upload PDF<br/>or enter values"] --> ui4["Review found values"] --> ui5["Result +<br/>explanation"]
+        ui1["Sign in"] --> ui2["Choose assessment"] --> ui3["Upload PDF / photo<br/>or enter values"] --> ui4["Review found values"] --> ui5["Result +<br/>explanation"]
     end
 
     subgraph BE["🔌 Backend · FastAPI"]
         direction LR
         auth["/auth<br/>accounts · sessions<br/>(argon2id, httpOnly cookie)"]
-        extract["/extract<br/>PDF → form fields<br/>(pdfplumber, never guesses)"]
+        extract["/extract<br/>PDF or photo → form fields<br/>(pdfplumber / OCR, never guesses)"]
         predict["/predict · /scenario<br/>probability · risk band<br/>SHAP explanation"]
         saved["/analyses<br/>saved only on request"]
         info["/models · /analytics<br/>model cards · metrics"]
@@ -97,8 +97,8 @@ flowchart TB
 Each disease is its own pipeline end to end: its own data, preprocessing, model, threshold
 and model card. The three predictions are never combined.
 
-**How an assessment runs:** the user uploads a report → `/extract` reads what it can and
-leaves the rest blank → the user reviews and fills gaps → `/predict/{disease}` scores it with
+**How an assessment runs:** the user uploads a report (a PDF, a scan or a phone photo) →
+`/extract` reads what it can, with OCR for photos and scans, and leaves the rest blank → the user reviews and fills gaps → `/predict/{disease}` scores it with
 that disease's pipeline, compares it to the model's own threshold and attaches the SHAP
 explanation → the result is shown, and saved only if the user chooses to.
 
@@ -127,7 +127,7 @@ explanation → the result is shown, and saved only if the user chooses to.
 │   ├── explainability/       SHAP, global and per-prediction
 │   ├── fairness/             subgroup analysis
 │   ├── external/             the Heart → Statlog validation attempt
-│   ├── extraction/           PDF report → form fields (never invents a value)
+│   ├── extraction/           PDF / photo report → form fields, OCR included (never invents a value)
 │   ├── reports/              sample reports and the downloadable result PDF
 │   └── serving/              labels, units and field groups the app shows
 │

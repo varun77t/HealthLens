@@ -459,7 +459,7 @@
     {
       "id": "cardiac_imaging",
       "label": "From cardiac imaging",
-      "help": "A coronary angiogram (fluoroscopy) and a thallium perfusion scan. These are specialist investigations \u2014 if you have not had them, say so, and the estimate will be reported as reduced-coverage rather than quietly guessed.",
+      "help": "A coronary angiogram and a thallium scan. Most people haven't had these. If you haven't, choose \"I don't have this\".",
       "order": 9
     }
   ],

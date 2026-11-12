@@ -30,6 +30,9 @@ type Particle =
       d: number;
     };
 
+const EDGE_FADE =
+  "linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%)";
+
 // Seeded, so every visit draws the same molecule.
 function rng(seed: number) {
   return () => {
@@ -270,15 +273,23 @@ export default function DnaHelix({ className = "" }: { className?: string }) {
 
   const label = playing ? "Pause animation" : "Play animation";
 
+
   return (
     <div ref={boxRef} className={`relative ${className}`}>
-      <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
+      {/* Faded at the top and bottom so the strands thin out instead of meeting a hard
+          edge (or the header) mid-particle. */}
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="absolute inset-0 block h-full w-full"
+        style={{ maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}
+      />
       <button
         type="button"
         onClick={() => toggleRef.current?.()}
         aria-label={label}
         title={label}
-        className="absolute bottom-2 right-2 inline-flex items-center justify-center rounded-md border border-line bg-canvas/80 p-2 text-muted transition-colors hover:bg-accent-soft hover:text-ink"
+        className="absolute bottom-3 right-3 inline-flex items-center justify-center rounded-full border border-line/70 bg-canvas/70 p-2 text-faint backdrop-blur transition-colors hover:bg-accent-soft hover:text-ink"
       >
         {playing ? (
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">

@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Health Picture Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet" />
+<style>
+/* Mockup only, not wired into the app. Tokens mirror frontend/src/index.css. */
+:root {
+  --canvas: #e9dfc7; --ink: #000; --body: rgb(56 51 43); --muted: rgb(104 96 82);
+  --line: rgb(208 196 169); --hair: rgb(221 210 186); --field: rgb(242 236 222); --soft: rgb(224 212 184);
+  --attention: rgb(133 84 16); --attention-soft: rgb(240 222 186); --steady: rgb(58 101 86);
+  --card: #000; --c-ink: #e9dfc7; --c-body: rgb(193 184 165); --c-muted: rgb(143 136 121);
+  --c-line: rgb(58 54 47); --c-hair: rgb(42 39 34); --c-field: rgb(30 28 24); --c-soft: rgb(38 35 30);
+  --c-attention: rgb(226 186 120); --c-steady: rgb(145 188 170);
+  --bg: var(--canvas);
+  --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #000; --ink: #e9dfc7; --body: rgb(193 184 165); --muted: rgb(143 136 121);
+    --line: rgb(58 54 47); --hair: rgb(42 39 34); --field: rgb(23 22 19); --soft: rgb(38 35 30);
+    --attention: rgb(226 186 120); --attention-soft: rgb(52 40 20); --steady: rgb(145 188 170);
+    --card: #e9dfc7; --c-ink: #000; --c-body: rgb(56 51 43); --c-muted: rgb(104 96 82);
+    --c-line: rgb(208 196 169); --c-hair: rgb(221 210 186); --c-field: rgb(242 236 222);
+    --c-soft: rgb(224 212 184); --c-attention: rgb(133 84 16); --c-steady: rgb(58 101 86);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --canvas: #000; --ink: #e9dfc7; --body: rgb(193 184 165); --muted: rgb(143 136 121);
+  --line: rgb(58 54 47); --hair: rgb(42 39 34); --field: rgb(23 22 19); --soft: rgb(38 35 30);
+  --attention: rgb(226 186 120); --attention-soft: rgb(52 40 20); --steady: rgb(145 188 170);
+  --card: #e9dfc7; --c-ink: #000; --c-body: rgb(56 51 43); --c-muted: rgb(104 96 82);
+  --c-line: rgb(208 196 169); --c-hair: rgb(221 210 186); --c-field: rgb(242 236 222);
+  --c-soft: rgb(224 212 184); --c-attention: rgb(133 84 16); --c-steady: rgb(58 101 86);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--canvas); color: var(--body); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+.surface {
+  background: var(--card); color: var(--c-body); border-radius: 18px;
+  --ink: var(--c-ink); --body: var(--c-body); --muted: var(--c-muted); --line: var(--c-line);
+  --hair: var(--c-hair); --field: var(--c-field); --soft: var(--c-soft);
+  --attention: var(--c-attention); --steady: var(--c-steady); --bg: var(--card);
+}
+
+/* ---------- mockup chrome ---------- */
+.mock-bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px 16px; background: #1b1a17; color: #d8d2c4; font: 12px/1.2 var(--sans); border-bottom: 1px solid #2c2a25; }
+.mock-bar b { font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-size: 11px; color: #9c9583; margin-right: 4px; }
+.mock-bar a, .mock-bar button { border: 1px solid #3a372f; background: transparent; color: #d8d2c4; border-radius: 999px; padding: 6px 12px; font-size: 12px; text-decoration: none; }
+.mock-bar button[aria-pressed="true"] { background: #e9dfc7; color: #000; border-color: #e9dfc7; }
+.mock-bar .grow { flex: 1; }
+.mock-bar .lbl { color: #9c9583; }
+@media (max-width: 600px) { .mock-bar { position: static; } }
+.viewport.phone { padding: 28px 16px 60px; }
+.stage { container-type: inline-size; margin: 0 auto; max-width: 100%; background: var(--canvas); }
+.viewport.phone .stage { max-width: 390px; border-radius: 28px; overflow: hidden; outline: 1px solid var(--line); }
+
+/* ---------- page ---------- */
+.wrap { max-width: 980px; margin: 0 auto; padding-inline: 28px; }
+@container (max-width: 600px) { .wrap { padding-inline: 16px; } }
+.nav { display: flex; align-items: center; height: 64px; border-bottom: 1px solid var(--line); }
+.brand { font: 600 16px/1 var(--sans); letter-spacing: -.02em; color: var(--ink); }
+.nav .links { margin-left: auto; display: flex; gap: 2px; font: 600 14px var(--sans); }
+.nav .links span { padding: 7px 12px; border-radius: 8px; color: var(--muted); }
+.nav .links span.on { background: var(--soft); color: var(--ink); }
+@container (max-width: 600px) { .nav .links span:not(.on) { display: none; } }
+
+.display { font-family: var(--serif); font-weight: 400; color: var(--ink); letter-spacing: -.025em; line-height: 1.05; margin: 0; text-wrap: balance; }
+.display em { font-style: italic; }
+h1.display { font-size: clamp(2.5rem, 6cqi, 3.6rem); }
+h2.display { font-size: clamp(2rem, 4.4cqi, 2.7rem); }
+.eyebrow { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0 0 12px; }
+.foot { font-size: 12px; color: var(--muted); max-width: 46rem; margin: 20px 0 0; text-wrap: pretty; }
+.tnum { font-variant-numeric: tabular-nums; }
+.t-high { color: var(--attention); } .t-moderate { color: var(--ink); } .t-low { color: var(--steady); }
+
+header.page { padding-block: 48px 28px; }
+section.block { padding-block: 56px; border-top: 1px solid var(--line); margin-top: 56px; }
+section.block + section.block { margin-top: 0; }
+section.block > .head { margin-bottom: 28px; }
+
+/* summary */
+.summary { padding: 28px; }
+.summary ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.summary li { padding: 4px 24px; border-left: 1px solid var(--line); }
+.summary li:first-child { border-left: 0; padding-left: 0; }
+.summary .name { font-size: 13px; color: var(--muted); }
+.summary .level { font-family: var(--serif); font-size: clamp(2.2rem, 5cqi, 3.2rem); line-height: 1.1; }
+.summary .pct { font-size: 14px; color: var(--body); }
+@container (max-width: 600px) {
+  .summary { padding: 22px; }
+  .summary ol { grid-template-columns: 1fr; }
+  .summary li { border-left: 0; padding: 12px 0; border-top: 1px solid var(--line); display: flex; align-items: baseline; gap: 12px; }
+  .summary li:first-child { border-top: 0; padding-top: 0; }
+  .summary .name { min-width: 6.5rem; }
+  .summary .pct { margin-left: auto; }
+}
+
+/* ---------- Level 1: heads-up rows ---------- */
+.heads { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.heads > li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 24px; padding: 30px 4px; border-bottom: 1px solid var(--line); }
+.organ { width: 64px; height: 64px; color: var(--ink); }
+.organ svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.heads h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.6rem, 3.4cqi, 2rem); line-height: 1.1; color: var(--ink); margin: 0; letter-spacing: -.02em; }
+.heads h3 em { font-style: italic; }
+.why { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.why li { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--attention-soft); color: var(--ink); }
+.why li::before { content: "●"; color: var(--attention); margin-right: 6px; font-size: 9px; vertical-align: 1px; }
+.fact { font-size: 16px; color: var(--ink); margin: 16px 0 0; max-width: 38rem; text-wrap: pretty; }
+.ask { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: baseline; margin: 14px 0 0; font-size: 14px; color: var(--body); max-width: 38rem; }
+.ask b { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.src { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
+.src a { color: inherit; text-underline-offset: 3px; }
+@container (max-width: 600px) { .heads > li { grid-template-columns: 1fr; gap: 14px; } .organ { width: 48px; height: 48px; } }
+
+/* ---------- Level 2: future cards ---------- */
+.future { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+@container (max-width: 700px) { .future { grid-template-columns: 1fr; } }
+.fcard { border: 1px solid var(--line); border-radius: 18px; padding: 26px; display: flex; flex-direction: column; }
+.fcard .ttl { display: flex; align-items: center; gap: 12px; }
+.fcard .ttl .organ { width: 34px; height: 34px; }
+.fcard .ttl h3 { margin: 0; font: 600 15px var(--sans); color: var(--ink); }
+.fcard .ttl span { font-size: 13px; color: var(--muted); }
+.big { font-family: var(--serif); font-size: clamp(3.6rem, 9cqi, 5rem); line-height: 1; color: var(--attention); margin: 22px 0 6px; letter-spacing: -.03em; }
+.big.placeholder { color: var(--muted); text-decoration: underline dashed 2px; text-underline-offset: 10px; text-decoration-color: var(--line); }
+.meaning { font-size: 15px; color: var(--ink); margin: 6px 0 0; text-wrap: pretty; }
+.ph-tag { display: inline-block; font-size: 11px; color: var(--muted); border: 1px dashed var(--line); border-radius: 6px; padding: 4px 10px; margin-top: 10px; }
+.inputs { margin: 22px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); }
+.inputs p { margin: 0 0 8px; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.chips li { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--body); }
+.chips li.have::before { content: "✓ "; color: var(--steady); font-weight: 600; }
+.chips li.need { border-style: dashed; color: var(--ink); }
+.chips li.need::before { content: "+ "; color: var(--attention); font-weight: 600; }
+.fcard .from { font-size: 12px; color: var(--muted); margin-top: auto; padding-top: 18px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 11px 20px; font: 500 14px var(--sans); border: 1px solid transparent; margin-top: 18px; align-self: flex-start; }
+.btn-primary { background: var(--ink); color: var(--bg); }
+.state-msg { font-size: 15px; color: var(--ink); margin: 22px 0 0; text-wrap: pretty; }
+.state-msg + .state-sub { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+
+/* ---------- explanation ---------- */
+.explain { margin-top: 20px; padding: 30px; }
+.explain .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; justify-content: space-between; }
+.explain h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(1.6rem, 3.4cqi, 2rem); color: var(--ink); margin: 0; letter-spacing: -.02em; }
+.explain h3 em { font-style: italic; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge { font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--body); }
+.badge.ok::before { content: "✓ "; color: var(--steady); font-weight: 700; }
+.explain .text { font-size: 16px; line-height: 1.7; color: var(--ink); max-width: 44rem; margin: 18px 0 0; }
+.explain .text p { margin: 0 0 12px; }
+.explain sup { font-size: 11px; line-height: 0; }
+.explain sup a { color: var(--attention); text-decoration: none; font-weight: 600; padding-inline: 1px; }
+.explain .text .num { font-weight: 600; color: var(--attention); }
+.sources { margin: 22px 0 0; padding: 16px 0 0 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+.sources a { color: inherit; text-underline-offset: 3px; }
+.ai-note { font-size: 12px; color: var(--muted); margin: 14px 0 0; }
+
+.ask-box { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 20px; }
+.ask-box label { font: 600 13px var(--sans); color: var(--ink); }
+.ask-row { display: flex; gap: 8px; margin-top: 10px; }
+.ask-row input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--field); color: var(--ink); border-radius: 999px; padding: 10px 16px; font-size: 14px; }
+.ask-row input::placeholder { color: var(--muted); }
+.ask-row button { border: 0; background: var(--ink); color: var(--bg); border-radius: 999px; padding: 0 18px; font-size: 14px; font-weight: 500; }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.suggest button { border: 1px solid var(--line); background: transparent; color: var(--body); border-radius: 999px; padding: 5px 12px; font-size: 12px; }
+.suggest button:hover { border-color: var(--ink); color: var(--ink); }
+
+[data-state] { display: none; }
+body[data-l2="ready"] [data-state~="ready"],
+body[data-l2="missing"] [data-state~="missing"],
+body[data-l2="na"] [data-state~="na"] { display: revert; }
+
+.rise { animation: rise .6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+</style>
+</head>
+<body data-l2="ready">
+<div class="mock-bar">
+  <b>Mockup</b>
+  <a href="#level1">Level 1</a>
+  <a href="#level2">Level 2</a>
+  <span class="grow"></span>
+  <span class="lbl">Level 2 state:</span>
+  <button data-l2btn="ready" aria-pressed="true">Has the values</button>
+  <button data-l2btn="missing" aria-pressed="false">Values missing</button>
+  <button data-l2btn="na" aria-pressed="false">Doesn't apply</button>
+  <button id="themeBtn" aria-pressed="false">Dark</button>
+  <button id="phoneBtn" aria-pressed="false">Phone</button>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="kidney" viewBox="0 0 64 64"><path d="M30 10c-11-4-21 5-21 20s8 26 19 24c7-1 7-8 4-13-2-4-2-8 1-11 4-4 6-9 5-13-1-4-4-6-8-7z"/><path d="M33 31c5-1 9 1 12 5"/><path d="M45 36c3 4 3 10 1 16"/><path d="M45 36c4-3 7-7 8-12"/></symbol>
+  <symbol id="heart" viewBox="0 0 64 64"><path d="M32 54C18 44 9 35 9 24c0-7 5-13 12-13 5 0 9 3 11 7 2-4 6-7 11-7 7 0 12 6 12 13 0 11-9 20-23 30z"/><path d="M14 31h10l4-7 5 14 4-7h13"/></symbol>
+</svg>
+
+<div class="viewport" id="viewport"><div class="stage"><div class="wrap">
+  <nav class="nav"><span class="brand">HealthLens</span>
+    <div class="links"><span class="on">Home</span><span>History</span><span>Account</span></div></nav>
+
+  <header class="page rise">
+    <p class="eyebrow">Your health picture</p>
+    <h1 class="display">Three checks, <em>one picture.</em></h1>
+  </header>
+
+  <section class="surface summary rise" aria-label="Your three results">
+    <ol>
+      <li><span class="name">Blood sugar</span><div class="level t-high">High</div><span class="pct tnum">32%</span></li>
+      <li><span class="name">Kidneys</span><div class="level t-high">High</div><span class="pct tnum">96%</span></li>
+      <li><span class="name">Heart</span><div class="level t-low">Low</div><span class="pct tnum">28%</span></li>
+    </ol>
+  </section>
+
+  <!-- ============ LEVEL 1 ============ -->
+  <section class="block" id="level1">
+    <div class="head">
+      <p class="eyebrow">Level 1 · Heads-up</p>
+      <h2 class="display">Worth <em>keeping an eye on.</em></h2>
+    </div>
+
+    <ul class="heads">
+      <li>
+        <span class="organ"><svg><use href="#kidney"/></svg></span>
+        <div>
+          <h3>Your <em>kidneys</em></h3>
+          <ul class="why"><li>Blood sugar result: High</li><li>Told you have high blood pressure</li></ul>
+          <p class="fact">About 1 in 3 adults with diabetes, and 1 in 5 with high blood pressure, may have kidney disease. Most don't know it.</p>
+          <p class="ask"><b>Ask about</b><span>A urine albumin test and an eGFR blood test. For people with diabetes, these are recommended at least once a year.</span></p>
+          <p class="src">Sources: CDC, Chronic Kidney Disease in the US (2023) · American Diabetes Association, Standards of Care, Section 11</p>
+        </div>
+      </li>
+      <li>
+        <span class="organ"><svg><use href="#heart"/></svg></span>
+        <div>
+          <h3>Your <em>heart</em></h3>
+          <ul class="why"><li>Kidney result: High</li></ul>
+          <p class="fact">Kidney disease raises the chance of heart disease and stroke, even at an early stage.</p>
+          <p class="ask"><b>Ask about</b><span>Whether your heart should be checked as well.</span></p>
+          <p class="src">Source: Go et al., New England Journal of Medicine (2004), NIH-funded study</p>
+        </div>
+      </li>
+    </ul>
+    <p class="foot">Shown because of your results, not a diagnosis. Your heart check itself came out Low.</p>
+  </section>
+
+  <!-- ============ LEVEL 2 ============ -->
+  <section class="block" id="level2">
+    <div class="head">
+      <p class="eyebrow">Level 2 · Looking ahead</p>
+      <h2 class="display">Your next <em>few years.</em></h2>
+    </div>
+
+    <div class="future">
+      <!-- kidneys -->
+      <article class="fcard">
+        <div class="ttl"><span class="organ"><svg><use href="#kidney"/></svg></span><div><h3>Kidneys</h3><span>Next 5 years</span></div></div>
+
+        <div data-state="ready">
+          <div class="big placeholder tnum">X%</div>
+          <p class="meaning">chance your kidney function drops below the healthy range</p>
+          <span class="ph-tag">Placeholder until the equation is built</span>
+          <div class="inputs"><p>Using</p>
+            <ul class="chips"><li class="have">Age</li><li class="have">Sex</li><li class="have">Kidney function (eGFR)</li><li class="have">High blood pressure</li><li class="have">BMI</li><li class="have">Urine albumin</li><li class="have">Smoking</li><li class="have">Past heart disease</li></ul>
+          </div>
+        </div>
+
+        <div data-state="missing">
+          <p class="state-msg">Add 2 more values to see this.</p>
+          <div class="inputs"><p>Still needed</p>
+            <ul class="chips"><li class="need">Urine albumin (UACR)</li><li class="need">Smoking</li></ul>
+          </div>
+          <button class="btn btn-primary">Add these values</button>
+        </div>
+
+        <div data-state="na">
+          <p class="state-msg">Your kidney function is already below the healthy range, so this 5-year estimate doesn't apply.</p>
+          <p class="state-sub">It predicts a first drop. The Level 1 heads-up above matters more for you: talk to a doctor about your kidneys.</p>
+        </div>
+
+        <p class="from">CKD Prognosis Consortium equation, JAMA 2019 · built from 5.2 million people</p>
+      </article>
+
+      <!-- heart -->
+      <article class="fcard">
+        <div class="ttl"><span class="organ"><svg><use href="#heart"/></svg></span><div><h3>Heart</h3><span>Next 10 years</span></div></div>
+
+        <div data-state="ready">
+          <div class="big placeholder tnum">X%</div>
+          <p class="meaning">chance of heart disease, including heart failure</p>
+          <span class="ph-tag">Placeholder until the equation is built</span>
+          <div class="inputs"><p>Using</p>
+            <ul class="chips"><li class="have">Age</li><li class="have">Sex</li><li class="have">Top BP number</li><li class="have">Cholesterol</li><li class="have">HDL cholesterol</li><li class="have">Diabetes</li><li class="have">Kidney function (eGFR)</li><li class="have">Smoking</li><li class="have">BP medicine</li><li class="have">Cholesterol medicine</li></ul>
+          </div>
+        </div>
+
+        <div data-state="missing">
+          <p class="state-msg">Add 3 more values to see this.</p>
+          <div class="inputs"><p>Still needed</p>
+            <ul class="chips"><li class="need">HDL cholesterol</li><li class="need">BP medicine</li><li class="need">Cholesterol medicine</li></ul>
+          </div>
+          <button class="btn btn-primary">Add these values</button>
+        </div>
+
+        <div data-state="na">
+          <p class="state-msg">This estimate is for adults aged 30 to 79 without heart disease, so it doesn't apply to you.</p>
+          <p class="state-sub">Your doctor is the right person to talk to about your heart.</p>
+        </div>
+
+        <p class="from">AHA PREVENT equations, Circulation 2024 · adults aged 30 to 79</p>
+      </article>
+    </div>
+
+    <!-- AI explanation -->
+    <section class="surface explain" aria-label="Explained for you">
+      <div class="top">
+        <h3>Explained <em>for you</em></h3>
+        <div class="badges"><span class="badge ok">Numbers checked</span><span class="badge ok">Every line sourced</span></div>
+      </div>
+      <div class="text">
+        <p>Your blood sugar result came out High, and you've been told you have high blood pressure. Both are linked to kidney disease: about 1 in 3 adults with diabetes, and 1 in 5 with high blood pressure, may have it, and most don't know.<sup><a href="#s1">1</a></sup> <span data-state="ready">Based on your values, your chance of reduced kidney function in the next 5 years is <span class="num">X%</span>.<sup><a href="#s3">3</a></sup></span></p>
+        <p>If you do have diabetes, a urine albumin test and an eGFR blood test are recommended at least once a year.<sup><a href="#s2">2</a></sup> Your kidney result was also High, and kidney disease raises the chance of heart disease, even early on.<sup><a href="#s4">4</a></sup> <span data-state="ready">Your estimated 10-year chance of heart disease is <span class="num">X%</span>.<sup><a href="#s5">5</a></sup></span></p>
+      </div>
+      <ol class="sources">
+        <li id="s1">CDC, Chronic Kidney Disease in the United States, 2023</li>
+        <li id="s2">American Diabetes Association, Standards of Care in Diabetes, Section 11</li>
+        <li id="s3">Nelson et al., CKD Prognosis Consortium, JAMA 2019</li>
+        <li id="s4">Go et al., New England Journal of Medicine, 2004</li>
+        <li id="s5">Khan et al., AHA PREVENT equations, Circulation 2024</li>
+      </ol>
+      <p class="ai-note">Written by AI from the sources above. Numbers come from the equations, not the AI. Not a diagnosis.</p>
+
+      <div class="ask-box">
+        <label for="q">Ask about your results</label>
+        <div class="ask-row"><input id="q" placeholder="e.g. What does an eGFR test measure?" /><button type="button">Ask</button></div>
+        <div class="suggest"><button type="button">What is eGFR?</button><button type="button">What is a urine albumin test?</button><button type="button">Why do diabetes and kidneys go together?</button></div>
+      </div>
+    </section>
+  </section>
+  <div style="height:40px"></div>
+</div></div></div>
+
+<script>
+document.querySelectorAll("[data-l2btn]").forEach((b) => b.addEventListener("click", () => {
+  document.body.dataset.l2 = b.dataset.l2btn;
+  document.querySelectorAll("[data-l2btn]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+}));
+const themeBtn = document.getElementById("themeBtn");
+themeBtn.onclick = () => { const on = themeBtn.getAttribute("aria-pressed") !== "true"; themeBtn.setAttribute("aria-pressed", on); document.documentElement.dataset.theme = on ? "dark" : "light"; };
+const phoneBtn = document.getElementById("phoneBtn");
+phoneBtn.onclick = () => { const on = phoneBtn.getAttribute("aria-pressed") !== "true"; phoneBtn.setAttribute("aria-pressed", on); document.getElementById("viewport").classList.toggle("phone", on); };
+</script>
+</body>
+</html>

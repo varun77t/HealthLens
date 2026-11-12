@@ -1,17 +1,14 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "../auth";
 import { useTheme } from "../theme";
 import * as routes from "../lib/routes";
 
-const DISCLAIMER_LINE = "Research & education only · Not a medical diagnosis";
-
 /**
  * The page frame.
  *
- * The disclaimer lives here rather than in each screen, so there is no route that can
- * render a prediction without it. It is one line in the footer, not a banner on every
- * screen — repeated at full length it stops being read.
+ * No footer line. The one thing a person needs to know about a result (that it is an
+ * estimate, not a diagnosis) is said on the result itself, where it is read.
  */
 function Frame({ header, children }: { header: ReactNode; children: ReactNode }) {
   return (
@@ -22,29 +19,16 @@ function Frame({ header, children }: { header: ReactNode; children: ReactNode })
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-12 sm:px-6">{children}</main>
-
-      <footer className="mx-auto w-full max-w-5xl px-5 pb-10 sm:px-6">
-        <p className="border-t border-line pt-5 text-xs text-faint">{DISCLAIMER_LINE}</p>
-      </footer>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-20 pt-12 sm:px-6">{children}</main>
     </div>
   );
 }
 
-/**
- * `tagline` is off on the public screens. "Explainable health risk analysis" describes the
- * project to someone who already knows what it is; on a landing page it is the first thing
- * a first-time visitor reads, and it reads like documentation.
- */
-function Wordmark({ to, tagline = false }: { to: string; tagline?: boolean }) {
+/** The name alone, on every screen: no tagline beside it. */
+function Wordmark({ to }: { to: string }) {
   return (
-    <Link to={to} className="group flex items-baseline gap-2.5">
-      <span className="text-base font-semibold tracking-tight text-ink">HealthLens</span>
-      {tagline && (
-        <span className="hidden font-sans text-xs font-normal tracking-normal text-faint sm:inline">
-          A closer look at your results
-        </span>
-      )}
+    <Link to={to} className="flex items-baseline">
+      <span className="text-[1.3rem] leading-none tracking-[-0.02em] text-ink">HealthLens</span>
     </Link>
   );
 }
@@ -84,54 +68,54 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   );
 }
 
-/** The frame for everything under `/app` — signed in, with the account controls. */
+/** Assessment screens (start, form, review, result) all belong to "Home" in the nav. */
+const ASSESSMENT_PATH = /^\/app\/(heart|kidney|diabetes)(\/|$)/;
+
+const navItem = (active: boolean) =>
+  `rounded-md px-2 py-1.5 text-[1.05rem] leading-none sm:px-3 ${
+    active ? "bg-accent-soft text-ink" : "text-muted hover:text-ink"
+  }`;
+
+/**
+ * The frame for everything under `/app` — signed in, with the account controls.
+ *
+ * Order: where to go (Home, History, Account), then what to do (Sign out), then the theme
+ * switch at the far edge. "Sign out" moves to the Account page on phones, where the bar has
+ * room for the three destinations and nothing else.
+ */
 export function Layout({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth();
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const onAssessment = ASSESSMENT_PATH.test(pathname);
 
   return (
     <Frame
       header={
         <>
-          <Wordmark to={routes.home} tagline />
-          <nav className="ml-auto flex items-center gap-1 text-sm">
+          <Wordmark to={routes.home} />
+          <nav className="ml-auto flex items-center gap-0.5 text-sm sm:gap-1" aria-label="Main">
             <NavLink
               to={routes.home}
               end
-              className={({ isActive }) =>
-                `hidden rounded-md px-3 py-1.5 sm:block ${
-                  isActive ? "text-ink" : "text-muted hover:text-ink"
-                }`
-              }
+              className={({ isActive }) => navItem(isActive || onAssessment)}
             >
-              Assessments
+              Home
             </NavLink>
-            <ThemeToggle />
             {user && (
               <>
-                <NavLink
-                  to={routes.history}
-                  className={({ isActive }) =>
-                    `rounded-md px-2 py-1.5 sm:px-3 ${
-                      isActive ? "text-ink" : "text-muted hover:text-ink"
-                    }`
-                  }
-                >
+                <NavLink to={routes.history} className={({ isActive }) => navItem(isActive)}>
                   History
                 </NavLink>
                 <NavLink
                   to={routes.account}
-                  className={({ isActive }) =>
-                    `max-w-[5rem] truncate rounded-md px-2 py-1.5 sm:max-w-[10rem] sm:px-3 ${
-                      isActive ? "text-ink" : "text-muted hover:text-ink"
-                    }`
-                  }
+                  className={({ isActive }) => navItem(isActive)}
                   title={user.email}
                 >
-                  {user.greeting_name}
+                  Account
                 </NavLink>
                 <button
-                  className="btn-quiet px-2 py-1.5 text-sm sm:px-3"
+                  className="btn-quiet hidden px-3 py-1.5 text-[1.05rem] leading-none sm:inline-flex"
                   onClick={async () => {
                     await signOut();
                     nav("/", { replace: true });
@@ -141,6 +125,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 </button>
               </>
             )}
+            <ThemeToggle className="ml-1" />
           </nav>
         </>
       }
@@ -204,25 +189,28 @@ export function AuthShell({
         <div className="mt-8">{children}</div>
         {footer && <div className="mt-8 text-sm text-muted">{footer}</div>}
       </main>
-
-      <footer className="mx-auto w-full max-w-md px-6 pb-10">
-        <p className="border-t border-line pt-5 text-xs text-faint">{DISCLAIMER_LINE}</p>
-      </footer>
     </div>
   );
 }
 
-/** A page heading with an optional back link and lead paragraph. */
+/**
+ * A page heading with an optional back link and lead paragraph.
+ *
+ * `display` sets the title in the editorial serif, with any `<em>` in it italic:
+ * `title={<>Let's read <em>your report.</em></>}`.
+ */
 export function PageHead({
   eyebrow,
   title,
   lead,
   back,
+  display = false,
 }: {
   eyebrow?: string;
-  title: string;
+  title: ReactNode;
   lead?: string;
   back?: { to: string; label: string };
+  display?: boolean;
 }) {
   return (
     <div className="mb-10">
@@ -232,7 +220,13 @@ export function PageHead({
         </Link>
       )}
       {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-      <h1 className="text-3xl font-semibold">{title}</h1>
+      <h1
+        className={
+          display ? "display text-[2.6rem] sm:text-[3.4rem]" : "text-3xl font-semibold"
+        }
+      >
+        {title}
+      </h1>
       {lead && <p className="mt-3 max-w-prose text-base text-body">{lead}</p>}
     </div>
   );

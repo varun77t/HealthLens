@@ -1,0 +1,35 @@
+# What the running web service needs, and nothing else. Same pins as requirements.txt;
+# notebooks, tests, plotting-only and dataset-download packages are left out so the image
+# and its memory footprint stay small enough for a 512 MB instance.
+
+numpy==2.5.2
+pandas==2.3.0
+scipy==1.16.2
+scikit-learn==1.7.2
+# The saved pipelines reference imblearn classes, so unpickling needs it.
+imbalanced-learn==0.14.0
+xgboost==3.0.5
+lightgbm==4.6.0
+shap==0.52.0
+# ml/explainability imports it (Agg backend) for the figure endpoints.
+matplotlib==3.10.3
+joblib==1.5.2
+
+reportlab==5.0.1
+pdfplumber==0.11.10
+python-multipart==0.0.32
+rapidocr-onnxruntime==1.4.4
+onnxruntime==1.31.1
+opencv-python==5.0.0.93
+pypdfium2==5.13.0
+pillow==12.3.0
+
+fastapi==0.115.0
+uvicorn==0.30.6
+pydantic==2.9.1
+sqlalchemy==2.0.44
+alembic==1.17.1
+argon2-cffi==25.1.0
+email-validator==2.3.0
+# Postgres driver. backend/settings.py rewrites postgres:// URLs to use it.
+psycopg[binary]==3.2.3

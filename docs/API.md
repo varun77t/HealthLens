@@ -69,6 +69,7 @@ the API advertises was derived from held-out data.
 | `POST` | `/scenario/{disease}` | score the same case again with changed inputs |
 | `GET` | `/analytics/{disease}` | saved metrics, model comparison, SHAP, calibration, fairness |
 | `GET` | `/analytics/{disease}/figures/{name}` | one saved evaluation figure (PNG) |
+| `POST` | `/extract/{disease}` | read this module's fields out of an uploaded report (multipart `file`) |
 
 Three separate `/predict` routes, not one generic endpoint. The modules share no features
 and no cohort; separate routes keep the OpenAPI schema honest about that and make it
@@ -198,6 +199,37 @@ training range and the accepted envelope for every feature.
 
 ---
 
+## `POST /extract/{disease}`
+
+Takes a text-layer PDF, a scanned PDF, or a photo of the report (JPG, PNG or WebP), up to
+10 MB. The type is sniffed from the bytes, never the filename. Returns every field the model
+needs, each `found`, `needs_review` or `missing`, with the page it came from. It never
+predicts and never stores the upload.
+
+`source` says how the document was read:
+
+| `source` | how | status of a value read |
+|---|---|---|
+| `pdf_text` | the PDF's own text layer (pdfplumber) | `found`, or `needs_review` if out of range / unrecognised |
+| `pdf_scan` | a PDF with no text layer: pages rendered at 150 dpi, then OCR | always `needs_review` |
+| `image` | a photo or scan uploaded as an image: OCR | always `needs_review` |
+
+OCR is RapidOCR (PP-OCR models on onnxruntime, CPU, models inside the wheel; nothing leaves
+the server). Skew is measured from the text boxes and removed before lines are rebuilt, and
+the same schema-bound matcher as the PDF path reads the values. Every OCR value is marked
+`needs_review` because a misread digit is still a plausible number. Only the first 5 pages
+of a scan are read, and the response says so. A photo takes roughly 5–12 s on a laptop CPU.
+
+Measured on the 12 synthetic demo reports rendered as images: 228 of 228 values read
+correctly from clean renders, 225 of 228 from blurred, tilted copies, and none read wrong
+(`tests/test_extraction_ocr.py`).
+
+| status | when |
+|---|---|
+| 415 | neither a PDF nor a JPG/PNG/WebP image |
+| 413 | over 10 MB |
+| 422 | empty, damaged, encrypted, or an image larger than 40 megapixels |
+
 ## `POST /scenario/{disease}`
 
 ```jsonc
@@ -252,3 +284,43 @@ committed artifact or a locally regenerable one.
 features and stores its own output, so nothing in a saved record is a number the caller
 asserted. Each row pins the threshold, band boundaries and model version that produced it,
 and is never re-scored against a later model. Full contract in [AUTH.md](AUTH.md).
+
+## Health Picture: `GET /picture`, `GET /profile`, `PATCH /profile`
+
+All three require a session (the router is in the protected tuple in `backend/main.py`, so the
+access-control sweep covers it). Nothing here runs the three HealthLens models: `/picture`
+reads the newest **saved** result of each check as it was saved.
+
+* `GET /picture` returns `checks` (newest saved result per check, or `null`), `heads_ups`
+  (Level 1), `outlook` (Level 2: one card each for kidneys and heart), and `known` (every value
+  used, with where it came from).
+* `GET /profile` returns the saved profile plus `known_from_checks`, so the form can show
+  values a check already has instead of asking for them.
+* `PATCH /profile` replaces the fields it sends; `null` clears a field; unknown fields are
+  rejected (422). One row per user in `health_profiles`, deleted with the account.
+
+**Level 1** (`ml/outlook/headsup.py`): fixed rules. A High blood sugar result, diagnosed
+diabetes, or high blood pressure points at the kidneys; a Moderate/High kidney result or eGFR
+below 60 points at the heart. Every sentence carries its source (CDC 2023 CKD fact sheet; ADA
+Standards of Care, Section 11; Go et al., NEJM 2004). No probabilities.
+
+**Level 2**: two published equations, implemented from their papers and pinned by tests to
+the authors' own reference values (`tests/test_outlook.py`).
+
+| Card | Equation | Output | Applies to |
+|---|---|---|---|
+| Kidneys | CKD Prognosis Consortium, Nelson et al., JAMA 2019 (supplement eTable 8, eTable 2) | 5-year risk of eGFR falling below 60 | ages 20-80, eGFR above 60 |
+| Heart | AHA PREVENT base model, Khan et al., Circulation 2024 | 10-year risk of total CVD (incl. heart failure) | ages 30-79, no prior heart disease or stroke |
+
+Each card's `state` is `ready` (with `probability` and the `inputs` used), `missing` (with
+the profile fields needed), or `not_applicable` (with the `reason`). Nothing is imputed: an
+equation runs only when every input is known and in range.
+
+eGFR is calculated, never asked for: CKD-EPI 2021 (race-free) for PREVENT and the heads-ups,
+and CKD-EPI 2009 for the kidney equation, because that is the eGFR it was fitted on. The kidney
+equation includes a Black-race term as published; the profile asks for it with that reason.
+
+Verification: PREVENT reproduces the published reference case (14.7% female / 16.3% male);
+CKD-PC reproduces all 1,110 rows of supplement eTables 9-10 within 0.01 percentage points and
+matches the consortium's online calculator (ckdpcrisk.org) on two further cases. Coefficient
+files with their provenance: `ml/outlook/data/`.

@@ -69,6 +69,8 @@ class Settings:
     smtp_from: str
     smtp_starttls: bool
     trust_proxy_headers: bool = False
+    # Header holding the client address when TRUST_PROXY_HEADERS is on, e.g. true-client-ip.
+    client_ip_header: str | None = None
     # Origins the ALLOWED_ORIGINS default covers, kept for the production check.
     _dev_origins: tuple[str, ...] = field(default=("http://localhost:5173",))
 
@@ -89,12 +91,33 @@ class Settings:
         return self.session_ttl_days * 24 * 3600
 
 
+def _normalise_database_url(url: str) -> str:
+    """Point a bare Postgres URL at the psycopg 3 driver.
+
+    Hosts such as Render hand out ``postgres://`` or ``postgresql://`` URLs, which
+    SQLAlchemy would resolve to psycopg2, a driver this project does not install.
+    """
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
+def _public_url() -> str | None:
+    """The deployment's own https address, when the host provides one (Render does)."""
+    url = os.getenv("RENDER_EXTERNAL_URL")
+    return url.rstrip("/") if url else None
+
+
 def load() -> Settings:
     env = (os.getenv("ENV") or "development").strip().lower()
-    origins_raw = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000")
+    public = _public_url()
+    origins_raw = os.getenv(
+        "ALLOWED_ORIGINS", public or "http://localhost:5173,http://localhost:3000"
+    )
     return Settings(
         env=env,
-        database_url=os.getenv("DATABASE_URL") or _default_database_url(),
+        database_url=_normalise_database_url(os.getenv("DATABASE_URL") or _default_database_url()),
         allowed_origins=[o.strip() for o in origins_raw.split(",") if o.strip()],
         cookie_name=os.getenv("SESSION_COOKIE_NAME", "mda_session"),
         # Secure cookies are the default everywhere except development, where the dev
@@ -104,7 +127,7 @@ def load() -> Settings:
         session_ttl_days=_int("SESSION_TTL_DAYS", 14),
         session_idle_days=_int("SESSION_IDLE_DAYS", 7),
         reset_ttl_minutes=_int("PASSWORD_RESET_TTL_MINUTES", 30),
-        app_base_url=os.getenv("APP_BASE_URL", "http://localhost:5173").rstrip("/"),
+        app_base_url=os.getenv("APP_BASE_URL", public or "http://localhost:5173").rstrip("/"),
         docs_enabled=_flag("DOCS_ENABLED", env != "production"),
         smtp_host=os.getenv("SMTP_HOST") or None,
         smtp_port=_int("SMTP_PORT", 587),
@@ -116,6 +139,7 @@ def load() -> Settings:
         # overwrites it, and believing it would let one host defeat every per-IP rate
         # limit by inventing a new address per request.
         trust_proxy_headers=_flag("TRUST_PROXY_HEADERS", False),
+        client_ip_header=(os.getenv("CLIENT_IP_HEADER") or "").strip().lower() or None,
     )
 
 
@@ -142,7 +166,7 @@ def validate(s: Settings) -> list[str]:
         problems.append("COOKIE_SECURE must be true in production; the session cookie would be sent over http.")
     if any(o.startswith("http://") for o in s.allowed_origins):
         problems.append(f"ALLOWED_ORIGINS contains a plain-http origin in production: {s.allowed_origins}.")
-    if os.getenv("ALLOWED_ORIGINS") is None:
+    if os.getenv("ALLOWED_ORIGINS") is None and _public_url() is None:
         problems.append("ALLOWED_ORIGINS must be set explicitly in production, not inherited from the dev default.")
     if s.app_base_url.startswith("http://"):
         problems.append("APP_BASE_URL must be https in production; password-reset links are built from it.")

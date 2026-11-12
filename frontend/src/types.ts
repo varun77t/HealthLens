@@ -156,6 +156,8 @@ export interface ExtractedField {
 export interface ExtractionResult {
   disease: Disease;
   module: string;
+  /** How the document was read: its PDF text layer, or text recognition on a scan or photo. */
+  source: "pdf_text" | "pdf_scan" | "image";
   n_expected: number;
   n_found: number;
   n_needs_review: number;
@@ -169,6 +171,8 @@ export interface ExtractionResult {
 
 export interface DemoReportCase {
   id: string;
+  /** 1..n, in an order that does not reveal the outcome. */
+  example: number;
   recorded_label: number;
   recorded_label_meaning: string;
   filename: string;
@@ -273,4 +277,85 @@ export interface AnalysisPage {
   offset: number;
   items: AnalysisSummary[];
   note: string;
+}
+
+// ---------------------------------------------------------------------------------------
+// Health Picture (GET /picture, GET|PATCH /profile)
+// ---------------------------------------------------------------------------------------
+
+export interface ProfileValues {
+  age: number | null;
+  sex: "female" | "male" | null;
+  systolic_bp: number | null;
+  total_cholesterol: number | null;
+  hdl: number | null;
+  creatinine: number | null;
+  bmi: number | null;
+  diabetes: boolean | null;
+  diabetes_medicine: "none" | "oral" | "insulin" | null;
+  hba1c: number | null;
+  uacr: number | null;
+  high_bp: boolean | null;
+  bp_medicine: boolean | null;
+  statin: boolean | null;
+  heart_disease: boolean | null;
+  smoking: "never" | "former" | "current" | null;
+  african_american: boolean | null;
+}
+
+export type ProfileField = keyof ProfileValues;
+
+export interface KnownValue {
+  value: number | boolean | string;
+  source: string;
+}
+
+export interface ProfileResponse {
+  values: ProfileValues;
+  updated_at: string | null;
+  known_from_checks: Record<string, KnownValue>;
+}
+
+export interface PictureCheck {
+  analysis_id: string;
+  band: string;
+  probability: number;
+  saved_at: string;
+}
+
+export interface HeadsUp {
+  organ: "kidneys" | "heart";
+  because: string[];
+  fact: string;
+  ask: string;
+  sources: { name: string; url: string }[];
+}
+
+export interface OutlookInput {
+  key: string;
+  label: string;
+  value: number | boolean | string;
+  source: string;
+}
+
+export interface OutlookCard {
+  organ: "kidneys" | "heart";
+  years: number;
+  measures: string;
+  equation: string;
+  url: string;
+  state: "ready" | "missing" | "not_applicable" | "pending";
+  probability?: number;
+  reason?: string;
+  missing?: { field: ProfileField; label: string }[];
+  inputs?: OutlookInput[];
+}
+
+export interface PictureResponse {
+  checks: Record<Disease, PictureCheck | null>;
+  heads_ups: HeadsUp[];
+  outlook: OutlookCard[];
+  known: Record<string, KnownValue>;
+  profile_updated_at: string | null;
+  disclaimer: string;
 }

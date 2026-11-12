@@ -37,7 +37,7 @@ function describeBrowser(ua: string | null): string {
 }
 
 export default function Account() {
-  const { user, refresh } = useAuth();
+  const { user, refresh, signOut } = useAuth();
   const nav = useNavigate();
 
   const [sessions, setSessions] = useState<SessionSummary[] | null>(null);
@@ -115,7 +115,7 @@ export default function Account() {
         eyebrow="Account"
         title={user.greeting_name}
         lead={user.email}
-        back={{ to: routes.home, label: "Assessments" }}
+        back={{ to: routes.home, label: "Home" }}
       />
 
       {message && (
@@ -131,20 +131,18 @@ export default function Account() {
 
       <div className="space-y-4">
         <div className="surface p-6">
-          <h2 className="text-sm font-semibold text-ink">Signed-in browsers</h2>
-          <p className="mt-1 text-sm text-muted">
-            Each row is one browser holding a valid session for this account.
-          </p>
-          <ul className="mt-4 divide-y divide-line text-sm">
+          <h2 className="text-sm font-semibold text-ink">Where you're signed in</h2>
+          <ul className="mt-3 divide-y divide-line text-sm">
             {(sessions ?? []).map((s) => (
-              <li key={s.id} className="flex items-baseline justify-between gap-4 py-3">
-                <span className="text-ink">
+              <li
+                key={s.id}
+                className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+              >
+                <span className="flex flex-wrap items-center gap-2 text-ink">
                   {describeBrowser(s.user_agent)}
-                  {s.current && (
-                    <span className="pill ml-2 bg-hairline text-muted">This browser</span>
-                  )}
+                  {s.current && <span className="pill bg-hairline text-muted">This browser</span>}
                 </span>
-                <span className="text-xs text-faint">Last used {when(s.last_seen_at)}</span>
+                <span className="text-xs text-muted">Last used {when(s.last_seen_at)}</span>
               </li>
             ))}
             {sessions?.length === 0 && <li className="py-3 text-muted">None.</li>}
@@ -185,27 +183,6 @@ export default function Account() {
           </form>
         </Disclosure>
 
-        <Disclosure summary="What this account stores">
-          <div className="max-w-prose space-y-3 text-sm text-body">
-            <p>
-              Your email address, your name if you gave one, and a hash of your password —
-              never the password itself. Plus a row per signed-in browser, holding no more
-              than the browser description and when it was last used.
-            </p>
-            <p>
-              Running an assessment stores nothing. Values you enter or upload are held in
-              the page while you work and sent to the model to be scored; the model writes
-              nothing down. An uploaded document is read and discarded — it is never stored,
-              and it is not logged.
-            </p>
-            <p className="text-muted">
-              The database has no encryption at rest. That is a deployment property, not
-              something this application can claim on its own, and it is stated plainly here
-              rather than implied to be otherwise.
-            </p>
-          </div>
-        </Disclosure>
-
         <Disclosure summary="Delete this account">
           <form className="max-w-sm space-y-5" onSubmit={deleteAccount}>
             <Note tone="caution">
@@ -229,6 +206,18 @@ export default function Account() {
             </button>
           </form>
         </Disclosure>
+      </div>
+
+      <div className="mt-10 border-t border-line pt-6">
+        <button
+          className="btn-secondary"
+          onClick={async () => {
+            await signOut();
+            nav("/", { replace: true });
+          }}
+        >
+          Sign out
+        </button>
       </div>
     </>
   );

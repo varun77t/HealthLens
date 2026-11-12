@@ -64,6 +64,9 @@ class User(Base):
     analyses: Mapped[list["Analysis"]] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True
     )
+    health_profile: Mapped["HealthProfile | None"] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True
+    )
 
     @property
     def greeting_name(self) -> str:
@@ -188,6 +191,27 @@ class Analysis(Base):
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     user: Mapped[User] = relationship(back_populates="analyses")
+
+
+class HealthProfile(Base):
+    """Values the Health Picture's future-risk estimates need that no check asks for.
+
+    One row per user, written only when the user saves the profile form. ``values`` holds
+    validated fields (see ``backend.schemas.picture.ProfileValues``); a missing key means
+    "not given", and nothing is ever filled in for the user. Deleted with the account.
+    """
+
+    __tablename__ = "health_profiles"
+
+    user_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    values: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+    user: Mapped[User] = relationship(back_populates="health_profile")
 
 
 Index("ix_analyses_user_created", Analysis.user_id, Analysis.created_at)

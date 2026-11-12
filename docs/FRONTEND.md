@@ -67,10 +67,9 @@ run possible at all.
 | `/app/:disease` | upload-first entry, sample reports, manual fallback |
 | `/app/:disease/enter` | the guided form |
 | `/app/:disease/review` | "We found your information" — verify before anything runs |
-| `/app/:disease/result` | risk category, plain-language factors, disclosures, **save** |
-| `/app/:disease/about` | the full research layer: dataset, metrics, limitations |
+| `/app/:disease/result` | risk category, plain-language factors, missing details, download, **save** |
 | `/app/history` · `/app/history/:id` | saved analyses |
-| `/app/account` | sessions, password, what is stored, delete account |
+| `/app/account` | where you're signed in, password, delete account, sign out |
 
 The gate is a single wrapper in `App.tsx`, not a check inside each page. A page that forgot
 to check would render a health-data form to someone with no account and nothing would
@@ -103,7 +102,7 @@ tool read like a benchmark table.
 
 ### Entry
 
-A single large dropzone, PDF only. The promise made is deliberately modest — *"the
+A single large dropzone for a PDF, a scan or a photo. The promise made is deliberately modest — *"the
 information available in your report"* — because real documents do not contain every field a
 model uses, and a screen that implies otherwise sets the review step up to look like a
 failure rather than the point.
@@ -237,10 +236,13 @@ threshold, so it cannot contradict the model's decision — whereas a bare perce
 against an assumed 50% can. For diabetes that is the difference between recall 0.7984 and
 0.1464: "14.5%" looks reassuring and means the opposite.
 
-**The dropzone advertises PDF only.** The brief listed "PDF, JPG or PNG". Image extraction is
-not implemented, so the server answers a JPG with a 415. An affordance that does not work is
-worse than one that is absent: the dropzone says PDF, and dropping an image gets a specific
-message pointing at manual entry rather than a generic failure.
+**The dropzone takes a PDF, a scan or a photo.** Since Phase 12 the server reads images and
+scanned PDFs with OCR, so the dropzone advertises "PDF, or a photo or scan (JPG, PNG)". The
+busy state says photos take longer. On touch screens a "Take a photo of your report" button
+opens the camera directly (`capture="environment"`); it is hidden on desktop, where it would
+only be a second file picker. iPhone HEIC files get a specific message, since they are not
+read. When a report was read by OCR, the review screen says so and every value carries
+"Please verify", because a misread digit is still a plausible number.
 
 ---
 
@@ -263,8 +265,13 @@ Removed from the main journey per the redesign brief: the coverage meter, "key f
 feature-count percentages, ROC-AUC and training counts on the landing screen, raw SHAP
 values, and the long explanatory paragraphs.
 
-**Almost none of it was deleted** — metrics and methodology moved to `/:disease/about` and to
-the result page's disclosures. Two things genuinely went: `CoverageMeter.tsx` and the coverage
+A second pass (user-point-of-view review) took the rest out of the app entirely: the footer
+disclaimer line, the dashboard's model table, the `/:disease/about` page, the result page's
+methodology disclosures, threshold figures in History, and the storage explanations on Start,
+Save and Account. The app now says one thing about itself, on the result: it is an estimate
+from the details given, not a diagnosis. Model cards, metrics and limitations stay in
+`models/<disease>/` and `reports/<disease>/`, and every API response still carries the
+disclaimer. Two things went in the first pass: `CoverageMeter.tsx` and the coverage
 helpers in `lib/intake.ts`. The honest-progress-bar argument they existed for was sound, but
 it is not worth a dashboard aesthetic on a screen where someone is reading about their own
 health.
@@ -346,3 +353,49 @@ screen — the session is genuinely unreadable from JavaScript. The four open-re
 above were checked against the running app, not only in the source.
 
 `npx tsc --noEmit` clean · `npm run build` clean · `python -m pytest -q` **387 passed**.
+
+## Typical ranges on Review and Result
+
+A one-word tag after a lab value ("typical", "above typical", "low for men") compares it with
+a published adult range. The ranges and their sources live in
+`frontend/src/lib/ranges.ts`; each was checked against the source before it was written down.
+
+| Value | Typical range | Source |
+|---|---|---|
+| Urine specific gravity | 1.005 to 1.030 | MedlinePlus |
+| Random blood glucose | usually 125 mg/dL or lower | MedlinePlus |
+| Sodium | 135 to 145 mEq/L | MedlinePlus |
+| Serum creatinine | men 0.74–1.35, women 0.59–1.04 mg/dL | Mayo Clinic |
+| Haemoglobin | men 13.2–16.6, women 11.6–15 g/dL | Mayo Clinic |
+| Packed cell volume | men 38.3–48.6%, women 35.5–44.9% | Mayo Clinic |
+| Red blood cell count | men 4.35–5.65, women 3.92–5.13 million/µL | Mayo Clinic |
+| Blood pressure | below 120 (upper) / below 80 (lower) mm Hg | American Heart Association |
+| Total cholesterol | below 200 mg/dL | MedlinePlus |
+| BMI | 18.5 to under 25 | CDC |
+
+Deliberately left out because no confirmed source was found: potassium, white cell count,
+blood urea (sources give BUN, a different measure). A field without a range shows no tag.
+The kidney check does not ask for sex, so sex-specific ranges are judged against both and
+the tag says which group a value fits. The screens note that labs differ and that the range
+printed on a person's own report takes priority. These are display aids only: they never
+reach the model.
+
+## Health Picture (`/app/picture`)
+
+Reached from the dashboard ("See your health picture"). One page, top to bottom:
+
+1. **Summary**: the newest saved result of each check on the inverted card; a check that has
+   never been saved shows "Do this check →".
+2. **Level 1 · Heads-up** ("Worth keeping an eye on"): ruled rows per organ with the reasons
+   as amber tags, one fact, an "Ask about" line and linked sources.
+3. **Level 2 · Looking ahead** ("Your next few years"): kidney 5-year and heart 10-year cards.
+   Ready shows the risk and the inputs used (hover for the source of each); Missing lists the
+   values needed with "Add these values", which scrolls to the profile form; Not applicable
+   says why.
+4. **Your health profile**: ruled form rows grouped as About you / Test results / Conditions
+   and medicine. Values a check already has are shown under the field ("From your heart
+   check: 140 mm Hg"); fields an estimate is waiting for carry a "Needed" tag. Saving PATCHes
+   only the changed fields and refreshes the picture.
+
+The AI-written explanation shown in the design mockup (`design/mockups/health-picture.html`)
+is not built yet.

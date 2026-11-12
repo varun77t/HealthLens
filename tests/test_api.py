@@ -359,12 +359,49 @@ def test_extraction_reports_missing_fields_rather_than_filling_them(client):
     assert any("left blank rather than guessed" in w for w in body["warnings"])
 
 
-def test_non_pdf_upload_is_refused_with_a_useful_message(client):
+def _demo_png(disease: str) -> bytes:
+    """The demo report as a photo would arrive: pixels only, no text layer."""
+    import io
+
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(_demo_pdf(disease))
+    try:
+        img = pdf[0].render(scale=150 / 72).to_pil().convert("RGB")
+    finally:
+        pdf.close()
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def test_a_photo_of_a_report_is_read_and_every_value_marked_for_checking(client):
+    r = client.post(
+        "/extract/kidney", files={"file": ("photo.png", _demo_png("kidney"), "image/png")}
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["source"] == "image"
+    read = [f for f in body["fields"] if f["value"] is not None]
+    assert read and all(f["status"] == "needs_review" for f in read)
+    assert "probability" not in body
+    assert "not be interpreted as medical diagnosis" in body["disclaimer"]
+
+
+def test_a_file_that_is_neither_pdf_nor_photo_is_refused_with_a_useful_message(client):
+    r = client.post(
+        "/extract/kidney", files={"file": ("notes.gif", b"GIF89a....", "image/gif")}
+    )
+    assert r.status_code == 415
+    assert "not a PDF or a photo" in r.json()["detail"]
+
+
+def test_a_damaged_photo_is_refused_with_a_useful_message(client):
     r = client.post(
         "/extract/kidney", files={"file": ("scan.png", b"\x89PNG\r\n\x1a\n", "image/png")}
     )
-    assert r.status_code == 415
-    assert "not a PDF" in r.json()["detail"]
+    assert r.status_code == 422
+    assert "image" in r.json()["detail"].lower()
 
 
 def test_empty_upload_is_refused(client):
@@ -390,6 +427,22 @@ def test_demo_reports_are_listed_and_downloadable(client, disease):
     assert r.content.startswith(b"%PDF-")
 
 
+@pytest.mark.parametrize("disease", DISEASES)
+def test_demo_report_names_do_not_give_the_outcome_away(client, disease):
+    """The file name is shown on Review, Result and History, so it must not say the answer."""
+    cases = client.get(f"/demo-reports/{disease}").json()["cases"]
+    assert [c["example"] for c in cases] == list(range(1, len(cases) + 1))
+    for c in cases:
+        assert c["filename"] == f"{disease}-example-{c['example']}.pdf"
+        r = client.get(f"/demo-reports/{disease}/{c['id']}")
+        disposition = r.headers["content-disposition"]
+        assert c["filename"] in disposition
+        assert "positive" not in disposition and "negative" not in disposition
+    # Example 1 must not always be the positive case (or the negative one).
+    labels = [c["recorded_label"] for c in cases]
+    assert labels != sorted(labels) and labels != sorted(labels, reverse=True)
+
+
 def test_demo_report_download_refuses_a_path_outside_the_directory(client):
     assert client.get("/demo-reports/kidney/..%2F..%2Fconfig").status_code == 404
 
@@ -402,17 +455,35 @@ def test_result_report_pdf_is_generated_from_the_prediction(client):
     assert "attachment" in r.headers["content-disposition"]
 
 
-def test_result_report_carries_the_disclaimer_and_the_threshold(client):
-    """This file outlives the screen, so its caveats must be on the page."""
+def test_result_report_says_it_is_not_a_diagnosis_in_plain_words(client):
+    """This file outlives the screen, so the not-a-diagnosis line must be on the page.
+
+    It is written for the person whose results these are: no model, threshold or SHAP
+    vocabulary, and the same rounded headline figure the result screen shows.
+    """
     from ml.extraction.extractor import pdf_lines
 
     prediction = client.post("/predict/diabetes", json=example_payload("diabetes")).json()
     pdf = client.post("/report/diabetes", json=prediction).content
     text = " ".join(line for _, line in pdf_lines(pdf))
     assert "NOT A MEDICAL DIAGNOSIS" in text
-    assert "not be interpreted as medical diagnosis" in text
-    assert "Decision threshold used" in text
-    assert f"{prediction['threshold'] * 100:.1f}" in text
+    assert "not a medical diagnosis" in text
+    assert "talk to a doctor" in text
+    from ml.reports.result_report import format_risk
+
+    assert format_risk(prediction["probability"]) in text
+    for jargon in ("threshold", "SHAP", "model", "training", "research"):
+        assert jargon.lower() not in text.lower(), jargon
+
+
+def test_the_kidney_explanation_is_identical_on_every_run(client):
+    """KernelExplainer samples at random. Unseeded, one report gave a different
+    "what stood out" order each time it was run; the explanation must be reproducible."""
+    payload = example_payload("kidney")
+    first = client.post("/predict/kidney", json=payload).json()["explanation"]["contributions"]
+    second = client.post("/predict/kidney", json=payload).json()["explanation"]["contributions"]
+    assert [c["feature"] for c in first] == [c["feature"] for c in second]
+    assert [c["contribution"] for c in first] == [c["contribution"] for c in second]
 
 
 def test_report_endpoint_refuses_a_body_that_is_not_a_prediction(client):

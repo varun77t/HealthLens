@@ -2,8 +2,8 @@
 data/raw/
 data/processed/
 
-# Trained model artifacts (large binaries; reproducible from scripts/train_*.py)
-models/*/*.joblib
+# Trained model artifacts. The served .joblib files (about 6 MB in total) are committed so a
+# deployment built from the repository has them; other pickles stay out.
 models/*/*.pkl
 
 # Application database — holds password hashes and any health values saved while
@@ -53,3 +53,7 @@ docs/paper/
 
 # Local design-tool cache
 frontend/.impeccable/hook.cache.json
+
+# Design-tool caches
+.impeccable/hook.cache.json
+.impeccable/config.local.json

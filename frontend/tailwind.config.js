@@ -59,11 +59,11 @@ export default {
           line: rgb("caution-line"),
         },
       },
+      // One typeface for the whole application: Newsreader, the serif of the headlines.
+      // It replaces `sans` rather than adding a family, so Tailwind's base layer puts it on
+      // <html> and every element inherits it without opting in.
       fontFamily: {
-        sans: [
-          "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Inter", "Roboto",
-          "Helvetica Neue", "Arial", "sans-serif",
-        ],
+        sans: ["Newsreader", "Iowan Old Style", "Georgia", "serif"],
       },
       fontSize: {
         // The whole ramp, one step up from where it started. `sm` and `xs` carry about

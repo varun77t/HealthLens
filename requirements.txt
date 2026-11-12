@@ -26,6 +26,18 @@ pdfplumber==0.11.10
 # FastAPI needs this to accept multipart file uploads.
 python-multipart==0.0.32
 
+# --- reading photos and scans (OCR) ---
+# RapidOCR runs the PP-OCR detection and recognition models through onnxruntime on the CPU.
+# The models ship inside the wheel, so like the PDF libraries above nothing is installed
+# outside the venv and nothing is downloaded at run time. pypdfium2 renders the pages of a
+# scanned PDF to images; Pillow opens uploaded photos. Both were already present as
+# dependencies of pdfplumber and are pinned here because the OCR path imports them directly.
+rapidocr-onnxruntime==1.4.4
+onnxruntime==1.31.1
+opencv-python==5.0.0.93
+pypdfium2==5.13.0
+pillow==12.3.0
+
 # --- dataset acquisition ---
 ucimlrepo==0.0.7
 

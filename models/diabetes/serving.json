@@ -763,7 +763,7 @@
     {
       "id": "healthcare_access",
       "label": "Healthcare access",
-      "help": "Your access to care. Asked because the training survey asked it.",
+      "help": "Whether you can see a doctor when you need to.",
       "order": 12
     }
   ],

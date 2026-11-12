@@ -5,7 +5,10 @@ import type {
   Disease,
   ExtractionResult,
   ModelSummary,
+  PictureResponse,
   PredictionResponse,
+  ProfileResponse,
+  ProfileValues,
   SamplesResponse,
   SchemaResponse,
   ScenarioResponse,
@@ -148,6 +151,13 @@ export const api = {
    * `save` sends the inputs, never a result. The server re-runs the model and stores what
    * it produced, so nothing in a history entry is a number this page asserted.
    */
+  /** The Health Picture: heads-ups and future-risk cards from saved results and the profile. */
+  picture: () => get<PictureResponse>("/picture"),
+  profile: () => get<ProfileResponse>("/profile"),
+  /** Replaces the fields sent; `null` clears one. */
+  updateProfile: (values: Partial<ProfileValues>) =>
+    send<ProfileResponse>("PATCH", "/profile", values),
+
   analyses: {
     save: (body: {
       disease: Disease;

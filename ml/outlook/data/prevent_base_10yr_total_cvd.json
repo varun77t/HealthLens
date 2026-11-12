@@ -1,0 +1,127 @@
+{
+  "model": "AHA PREVENT, base model, 10-year total cardiovascular disease (ASCVD + heart failure)",
+  "citation": "Khan SS, Matsushita K, Sang Y, et al. Development and Validation of the American Heart Association's PREVENT Equations. Circulation. 2024;149(6):430-449. doi:10.1161/CIRCULATIONAHA.123.067626",
+  "errata": [
+    "Circulation. 2024;149(11):e956. doi:10.1161/CIR.0000000000001230",
+    "Circulation. 2026 Oct 14. doi:10.1161/CIR.0000000000001491 (HbA1c terms only; not used by the base model)"
+  ],
+  "extracted_from": "preventr 0.12.2 (CRAN/GitHub martingmayer/preventr, 2026-10-31), R/sysdata.rda object base_10yr, columns female_total_cvd and male_total_cvd",
+  "form": "logistic: risk = 1 / (1 + exp(-sum(coefficient * term)))",
+  "terms": {
+    "age": {
+      "label": "Age per 10 years",
+      "female": 0.7939329,
+      "male": 0.7688528
+    },
+    "non_hdl_c": {
+      "label": "non-HDL-C per 1 mmol/L",
+      "female": 0.0305239,
+      "male": 0.0736174
+    },
+    "hdl_c": {
+      "label": "HDL-C per 0.3 mmol/L",
+      "female": -0.1606857,
+      "male": -0.0954431
+    },
+    "sbp_lt_110": {
+      "label": "SBP <110 per 20 mmHg",
+      "female": -0.2394003,
+      "male": -0.4347345
+    },
+    "sbp_gte_110": {
+      "label": "SBP ≥110 per 20 mmHg",
+      "female": 0.3600781,
+      "male": 0.3362658
+    },
+    "dm": {
+      "label": "Diabetes",
+      "female": 0.8667604,
+      "male": 0.7692857
+    },
+    "smoking": {
+      "label": "Current smoking",
+      "female": 0.5360739,
+      "male": 0.4386871
+    },
+    "bmi_lt_30": {
+      "label": "BMI <30, per 5 kg/m2",
+      "female": 0.0,
+      "male": 0.0
+    },
+    "bmi_gte_30": {
+      "label": "BMI 30+, per 5 kg/m2",
+      "female": 0.0,
+      "male": 0.0
+    },
+    "egfr_lt_60": {
+      "label": "eGFR <60, per -15 ml",
+      "female": 0.6045917,
+      "male": 0.5378979
+    },
+    "egfr_gte_60": {
+      "label": "eGFR 60+, per -15 ml",
+      "female": 0.0433769,
+      "male": 0.0164827
+    },
+    "bp_tx": {
+      "label": "Anti-hypertensive use",
+      "female": 0.3151672,
+      "male": 0.288879
+    },
+    "statin": {
+      "label": "Statin use",
+      "female": -0.1477655,
+      "male": -0.1337349
+    },
+    "bp_tx_sbp_gte_110": {
+      "label": "Treated SBP ≥110 mm Hg per 20 mm Hg",
+      "female": -0.0663612,
+      "male": -0.0475924
+    },
+    "statin_non_hdl_c": {
+      "label": "Treated non-HDL-C",
+      "female": 0.1197879,
+      "male": 0.150273
+    },
+    "age_non_hdl_c": {
+      "label": "Age per 10yr * non-HDL-C per 1 mmol/L",
+      "female": -0.0819715,
+      "male": -0.0517874
+    },
+    "age_hdl_c": {
+      "label": "Age per 10yr * HDL-C per 0.3 mmol/L",
+      "female": 0.0306769,
+      "male": 0.0191169
+    },
+    "age_sbp_gte_110": {
+      "label": "Age per 10yr * SBP ≥110 mm Hg per 20 mmHg",
+      "female": -0.0946348,
+      "male": -0.1049477
+    },
+    "age_dm": {
+      "label": "Age per 10yr * diabetes",
+      "female": -0.27057,
+      "male": -0.2251948
+    },
+    "age_smoking": {
+      "label": "Age per 10yr * current smoking",
+      "female": -0.078715,
+      "male": -0.0895067
+    },
+    "age_bmi_gte_30": {
+      "label": "Age per 10yr * BMI 30+ per 5 kg/m2",
+      "female": 0.0,
+      "male": 0.0
+    },
+    "age_egfr_lt_60": {
+      "label": "Age per 10yr * eGFR <60, per -15 ml",
+      "female": -0.1637806,
+      "male": -0.1543702
+    },
+    "constant": {
+      "label": "Constant",
+      "female": -3.307728,
+      "male": -3.031168
+    }
+  }
+}

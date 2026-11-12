@@ -24,6 +24,32 @@
         "frontend"
       ],
       "port": 5173
+    },
+    {
+      "name": "mockups",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4321",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/mockups"
+      ],
+      "port": 4321
+    },
+    {
+      "name": "deploy-check",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "backend.serve:app",
+        "--port",
+        "8010"
+      ],
+      "port": 8010
     }
   ]
 }

@@ -4,7 +4,6 @@ import { AuthProvider } from "./auth";
 import { Layout } from "./components/Chrome";
 import { RequireAuth } from "./components/RequireAuth";
 import { SessionProvider } from "./state";
-import About from "./pages/About";
 import Account from "./pages/Account";
 import Dashboard from "./pages/Dashboard";
 import Forgot from "./pages/Forgot";
@@ -12,6 +11,7 @@ import History from "./pages/History";
 import HistoryDetail from "./pages/HistoryDetail";
 import Intake from "./pages/Intake";
 import Landing from "./pages/Landing";
+import Picture from "./pages/Picture";
 import Reset from "./pages/Reset";
 import Result from "./pages/Result";
 import Review from "./pages/Review";
@@ -50,12 +50,12 @@ function ProtectedArea() {
           <Route path="account" element={<Account />} />
           <Route path="history" element={<History />} />
           <Route path="history/:id" element={<HistoryDetail />} />
+          <Route path="picture" element={<Picture />} />
           {/* Upload is the primary path; the guided form is reached from it. */}
           <Route path=":disease" element={<Start />} />
           <Route path=":disease/enter" element={<Intake />} />
           <Route path=":disease/review" element={<Review />} />
           <Route path=":disease/result" element={<Result />} />
-          <Route path=":disease/about" element={<About />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
       </Layout>
